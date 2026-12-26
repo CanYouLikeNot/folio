@@ -32,6 +32,10 @@ try {
     assert.ok(sample.equals(readFileSync(file)))
   }
   assert.equal(call(['call', 'list_attachments'], { page_id: note.id }).total, 3)
+  const guide = call(['call', 'compose_document'], { template: 'guide' })
+  call(['attach', guide.id, resolve('codex/folio/assets/logo.png'), 'Application icon', guide.inserted[0].id])
+  const read = call(['call', 'fetch'], { id: guide.id, include_blocks: true })
+  assert.equal(read.blocks[1].props.caption, 'Application icon')
   console.log(
     'Folio command round trip passed for 3 files, including empty and multi-part. Existing destinations protected.',
   )

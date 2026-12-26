@@ -1,6 +1,6 @@
 # Use Folio with Codex
 
-After [installing the bridge](Development.md), the local server is registered as **folio** for this Mac user. Its 102 tools and page resources are available to Codex independently of the Folio window. The personal skill is installed at `~/.agents/skills/folio/SKILL.md`.
+After [installing the bridge](Development.md), the local server is registered as **folio** for this Mac user. Its 106 tools and page resources are available to Codex independently of the Folio window. The personal skill is installed at `~/.agents/skills/folio/SKILL.md`.
 
 ## Everyday requests
 
@@ -20,6 +20,41 @@ If a conversation started before installation, start a fresh Codex chat for tool
 For dates mentioned in text, use `list_date_mentions` or enable `include_date_mentions` in `calendar_list_events`. The latter uses the date as written in the source time zone. Select the exact date with its block, zero-based ordinal and link in `at`, together with the current `expected_revision`. Give `remind_at` a full ISO timestamp including its offset for a local Inbox alert. Sending `null` dismisses that alert while keeping the date. A page reminder and any number of inline reminders can coexist.
 
 Use `open_in_folio` to show a page, saved view or paragraph on this Mac. The default opens a tab. Choose `window` for a separate window or `current` to navigate the active one. A preview checks the local target without launching the app. Opening a page can add it to Recently visited.
+
+## Rich documents and screenshots
+
+For a substantial page, request a handover, research report, technical guide, development plan or meeting record. All five starters also appear in **Templates**. For example, try “Prepare a handover from these notes. Show completed work and risks side by side, add a checklist of next steps and check how the page looks.”
+
+Use `get_document_guide` for complete examples. Pass a template alone to create its prompts. Provide your own sections to replace the prompts. A call to `compose_document` can look like this.
+
+```json
+{
+  "template": "handover",
+  "title": "Workshop handover",
+  "summary": "Check the projector before the first session.",
+  "sections": [
+    {"type":"columns","panels":[
+      {"title":"Room","markdown":"The hall seats 20."},
+      {"title":"Equipment","markdown":"The cable is at reception."}
+    ]},
+    {"type":"actions","heading":"Next steps","markdown":"- [x] Reserve the hall\n- Test the projector"},
+    {"type":"toggle","heading":"Access","markdown":"Use the side door."}
+  ]
+}
+```
+
+Use `text` for Markdown tables and code, `tabs` with two to eight panels, `callout` for highlighted advice and `image` for a local image file ID with a caption. Supply an existing page ID and its current revision to append. Use `after_block_id` to insert after a top-level block. The Markdown tools convert bullets immediately beneath headings such as “Actions” or “Next steps” to tick boxes. Set `auto_checklists` to false for literal lists.
+
+Use `review_page_layout` for an image of the saved page in a temporary local window. Use the returned `next_offset` as the next offset. Linked records, live database contents, collapsed sections and inactive tabs may need separate review. The preview excludes the desktop and sidebar. It enters your assistant session when requested.
+
+Use `capture_screenshot` with a Folio source page to embed a captioned view at a chosen step. For other apps, explicitly request the interactive macOS picker and select just the relevant area. Press Escape to cancel. Screen Recording permission may be needed. To attach an existing screenshot or save a preview, use these commands.
+
+```sh
+folio attach PAGE_ID "/path/to/image.png" "Choose the correct project" BLOCK_ID
+folio preview PAGE_ID review.png
+```
+
+To install or refresh the separate bridge after updating the app, choose **Help → Save Assistant Tools…**, extract the ZIP and follow README.txt. The package includes the bridge and skill for use without rebuilding the app. Start a fresh assistant session afterwards.
 
 ## Terminal
 
@@ -60,6 +95,7 @@ The resource `folio://workspace` lists top-level pages. `folio://page/{id}` expo
 | Sidebar | `get_sidebar_tabs`, `update_sidebar_tabs` |
 | Discovery | `open_in_folio`, `search`, `fetch`, `list_pages`, `list_page_backlinks`, `list_blocks` |
 | Page decoration | `list_page_art` |
+| Rich documents | `get_document_guide`, `compose_document`, `capture_screenshot`, `review_page_layout` |
 | Pages and blocks | `create_pages`, `update_page`, `edit_block`, `edit_passage`, `move_block`, `insert_linked_block`, `move_pages`, `duplicate_page`, `update_page_favorites`, `delete_pages`, `restore_pages` |
 | Databases | `create_database`, `query_data_sources`, `update_data_source`, `set_relation_pair`, `create_view`, `update_view`, `preview_formula`, `reorder_rows`, `preview_row_import`, `import_rows` |
 | Reviewed text replacement | `preview_replace`, `replace_text` |

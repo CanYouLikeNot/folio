@@ -59,7 +59,10 @@ import { exportHtml } from '../core/offline'
 import { speechAvailable, transcribe, cancelSpeech } from '../core/speech'
 import { createEvents, exportCalendar, importCalendar } from '../core/calendar'
 
+import { renderPreview } from './preview'
+const snapshot = process.env.FOLIO_HOME && process.env.FOLIO_DOCUMENT_PREVIEW
 process.umask(0o077)
+if (snapshot) app.dock?.hide()
 app.setName('Folio')
 if (process.env.FOLIO_HOME) {
   const profile = join(process.env.FOLIO_HOME, 'Profile')
@@ -307,6 +310,25 @@ function installMenus() {
               : join(__dirname, '../docs/Folio.html')
             const error = await shell.openPath(path)
             if (error) send('guide')
+          },
+        },
+        {
+          label: 'Save Assistant Tools…',
+          enabled: app.isPackaged,
+          click: async () => {
+            const win = currentWindow()
+            if (!win) return
+            try {
+              const path = await save(win, 'Folio-Assistant.zip', () =>
+                readFileSync(join(process.resourcesPath, 'Folio-Assistant.zip')),
+              )
+              if (path) shell.showItemInFolder(path)
+            } catch {
+              dialog.showErrorBox(
+                'Could not save the assistant tools',
+                'Check the destination and try again.',
+              )
+            }
           },
         },
         command('Keyboard shortcuts', 'shortcuts'),
@@ -789,7 +811,8 @@ function createWindow(target?: string) {
       contextIsolation: true,
       nodeIntegration: false,
       webSecurity: true,
-      spellcheck: true,
+      backgroundThrottling: !snapshot,
+      spellcheck: !snapshot,
       devTools: !app.isPackaged,
     },
   })
@@ -831,12 +854,14 @@ function createWindow(target?: string) {
     finishQuit()
   })
   win.once('ready-to-show', () => {
-    if (!win.isDestroyed()) win.show()
+    if (!snapshot && !win.isDestroyed()) win.show()
   })
+  if (snapshot) renderPreview(win, snapshot, process.env.FOLIO_HOME!)
   win.loadURL(start)
   return win
 }
 app.on('activate', () => {
+  if (snapshot) return
   if (!app.isReady() || !db || quitting) return
   const win = currentWindow()
   if (win) win.show()
@@ -865,7 +890,7 @@ app.whenReady().then(() => {
       console.warn('Folio could not check recurring templates. Will retry in a minute.')
     }
   }
-  tick()
+  if (!snapshot) tick()
   const remind = () => {
     try {
       checkAlerts(db, (count) => {
@@ -897,7 +922,7 @@ app.whenReady().then(() => {
     tick()
     remind()
   }, 60000)
-  remind()
+  if (!snapshot) remind()
   timer.unref()
   app.once('will-quit', () => clearInterval(timer))
   if (
@@ -987,6 +1012,10 @@ app.whenReady().then(() => {
       throw Error('Unauthorised sender')
     return run(win, op, data)
   })
+  if (snapshot) {
+    createWindow(snapshot)
+    return
+  }
   installMenus()
   if (app.isPackaged && !process.env.FOLIO_HOME) app.setAsDefaultProtocolClient('folio')
   if (!windows.size) createWindow(pending)

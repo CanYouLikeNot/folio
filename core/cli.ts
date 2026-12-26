@@ -27,7 +27,8 @@ const usage = `Folio on this Mac
   folio status                       Check the installed local connection
   folio search <words>               Search local titles, notes and properties
   folio fetch <page ID or link>       Read a page and its revision
-  folio attach <page> <file path>     Attach a local file, up to 256 MiB
+  folio preview <page> <new.png> [offset]  Render a saved page without opening the workspace
+  folio attach <page> <file path> [image caption] [after block ID]
   folio save <file ID> <new path>     Save a verified copy without overwriting
   folio tools [name]                 List local tools or print one input schema
   folio call <name>                  Read one JSON object from stdin, call that tool`
@@ -52,7 +53,8 @@ async function main() {
     console.log(usage)
     return
   }
-  if (!['status', 'search', 'fetch', 'tools', 'call', 'attach', 'save'].includes(command)) throw Error(usage)
+  if (!['status', 'search', 'fetch', 'tools', 'call', 'preview', 'attach', 'save'].includes(command))
+    throw Error(usage)
   const client = new Client({ name: 'Folio local command', version: packageInfo.version })
   const env: Record<string, string> = {}
   if (process.env.FOLIO_HOME) env.FOLIO_HOME = process.env.FOLIO_HOME
@@ -72,8 +74,22 @@ async function main() {
       if (result.isError) throw Error(parts)
       return JSON.parse(parts)
     }
+    if (command === 'preview') {
+      if (args.length < 2 || args.length > 3 || !args[1].endsWith('.png')) throw Error(usage)
+      const result = await client.callTool({
+        name: 'review_page_layout',
+        arguments: { id: args[0], offset: Number(args[2] || 0) },
+      })
+      const parts = result.content as any[]
+      const image = parts.find((p) => p.type === 'image')
+      if (result.isError || !image) throw Error(parts[0].text)
+      writeFileSync(args[1], Buffer.from(image.data, 'base64'), { flag: 'wx' })
+      console.log(parts[0].text)
+      return
+    }
     if (command === 'attach' || command === 'save') {
-      if (args.length !== 2 || !args[1].trim()) throw Error(usage)
+      if (args.length < 2 || args.length > (command === 'attach' ? 4 : 2) || !args[1].trim())
+        throw Error(usage)
       const [id, path] = args
       if (command === 'attach') {
         const fd = openSync(path, 'r')
@@ -82,7 +98,12 @@ async function main() {
           if (!stat.isFile() || stat.size > 256 * 1024 * 1024)
             throw Error('Choose a regular file of up to 256 MiB')
           const page = await call('fetch', { id, length: 1 })
-          const details = { id: page.id, expected_revision: page.rev }
+          const details = {
+            id: page.id,
+            expected_revision: page.rev,
+            caption: args[2],
+            after_block_id: args[3],
+          }
           if (page.locked) throw Error('Unlock the page before attaching files')
           if (!stat.size) {
             console.log(

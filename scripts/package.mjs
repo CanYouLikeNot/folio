@@ -29,6 +29,8 @@ for (const [path, info] of Object.entries(JSON.parse(readFileSync('package-lock.
   )
 }
 writeFileSync('build/DEPENDENCIES.txt', licences.join('\n\n'))
+import { assistantBundle } from './assistant-bundle.mjs'
+assistantBundle(['LICENSE', 'NOTICE.txt', 'build/DEPENDENCIES.txt'])
 const [output] = await packager({
   dir,
   name: 'Folio',
@@ -49,6 +51,7 @@ const [output] = await packager({
     resolve('NOTICE.txt'),
     resolve('build/DEPENDENCIES.txt'),
     resolve('docs/Folio.html'),
+    resolve('build/Folio-Assistant.zip'),
     resolve('build/folio-read'),
     resolve('build/folio-mac-audio'),
   ],

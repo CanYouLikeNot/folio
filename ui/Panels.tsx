@@ -70,6 +70,7 @@ import {
   type Overlay,
 } from './common'
 import { Outline } from './Editor'
+import { starter, recipes, styles } from '../core/composer'
 const examples = [
   {
     title: 'Project tracker',
@@ -79,13 +80,6 @@ const examples = [
     cover: 'summit',
   },
   {
-    title: 'Meeting notes',
-    icon: '📝',
-    description: 'An agenda, key decisions and actions with owners.',
-    cover: 'studio',
-    content: '## Agenda\n\n- \n\n## Notes\n\n## Decisions\n\n## Actions\n\n- [ ] Assign the next step',
-  },
-  {
     title: 'Project brief',
     icon: '🧭',
     description: 'Outline the problem, approach and definition of success.',
@@ -93,14 +87,10 @@ const examples = [
     content:
       '## Goal\n\nWhat should change, and for whom?\n\n## Scope\n\n- \n\n## Success measures\n\n- [ ] \n\n## Milestones\n\n| Milestone | Owner | Target date |\n| --- | --- | --- |\n| Discovery | | |\n| Delivery | | |\n\n## Risks',
   },
-  {
-    title: 'Handover',
-    icon: '🤝',
-    description: 'Capture progress, blockers, decisions and links.',
-    cover: 'forest',
-    content:
-      '## Current position\n\n## Verified results\n\n- \n\n## Open questions\n\n## Next actions\n\n- [ ] \n\n## Evidence and links',
-  },
+  ...styles.map((style) => {
+    const { title, icon, description, cover } = recipes[style]
+    return { title, icon, description, cover, db: false, content: undefined as string | undefined }
+  }),
   {
     title: 'Evidence log',
     icon: '🧪',
@@ -156,18 +146,27 @@ function Templates() {
       ]
       db.views = [makeView('gallery', db.fields), makeView('table', db.fields)]
     }
+    const style = styles.find((style) => recipes[style].title === e.title)
+    const rich = style ? starter(style) : undefined
     const data: PageInput = {
       title: e.title,
       icon: e.icon,
       cover: e.cover,
       kind: e.db ? 'database' : e.title === 'Meeting notes' ? 'meeting' : 'page',
-      markdown: e.content,
+      markdown: rich ? undefined : e.content,
+      ...rich,
       db,
       props: e.title === 'Meeting notes' ? { Date: today(), Participants: [] } : {},
     }
     if (doc && !doc.db && !doc.title && !doc.blocks.length && !doc.locked && !e.db && doc.kind === 'page') {
-      const blocks = await run('parse', { markdown: e.content })
-      await update(doc.id, { blocks, title: e.title, icon: e.icon, cover: e.cover })
+      const blocks = rich?.blocks ?? (await run('parse', { markdown: e.content }))
+      await update(doc.id, {
+        blocks,
+        title: e.title,
+        icon: e.icon,
+        cover: e.cover,
+        ...(rich ? { wide: rich.wide } : {}),
+      })
       overlay(null)
       await refresh()
       await reload()
