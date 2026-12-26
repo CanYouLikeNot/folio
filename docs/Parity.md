@@ -1,6 +1,6 @@
 # Folio and Notion
 
-Folio 1.18 is a single-user workspace for a Mac. You can write, organise projects, capture meetings and run reports with the network disconnected. The desktop app, its command-line tool and its MCP server use the same local data. The comparison below covers the main workflows in Notion’s published help. It does not certify identical behaviour for every block, formula or integration.
+Folio 1.19 is a single-user workspace for a Mac. You can write, organise projects, capture meetings and run reports with the network disconnected. The desktop app, its command-line tool and its MCP server use the same local data. The comparison below covers the main workflows in Notion’s published help. It does not certify identical behaviour for every block, formula or integration.
 
 ## What works and where it differs
 
@@ -20,7 +20,7 @@ Folio 1.18 is a single-user workspace for a Mac. You can write, organise project
 | [Meeting notes](https://www.notion.com/help/how-to-use-notion-notetaker) | Consent-gated microphone and Mac audio recording, local Whisper, timestamps, estimated channel labels, speaker editing, meeting databases and Glimmer | Mac audio requires the packaged app, macOS 14.2 or newer and system permission. There is no meeting bot, automatic identification of individual speakers, live captions or unattended capture. |
 | AI and search | Full-text search, filters, linked references, PDF and image text extraction, local Glimmer chat, selected-text edits, saved instructions and reviewed autofill | Hardware, model, supported languages and excerpts limit results. No private Notion model, hosted enterprise search, unattended agent fleet or connected cloud index. Codex receives information returned by tools it calls. |
 | Files, imports and exports | File folders, Web Clipper, local attachment reuse, Markdown, CSV and supported export imports, print, static HTML, workspace archives and restore | Import fidelity depends on what the source exposes. Private edit history, opaque controls and permissions cannot be reconstructed from missing data. Saving in Folio never updates an online original. |
-| [MCP](https://www.notion.com/help/notion-mcp) and automation | 106 local tools including rich documents and visual review, resources, command-line access, links and reviewed edits, including report reads, button previews and schedule management | Folio uses its own tool contracts and local IDs. Third-party clients need the local bridge. It is not a drop-in Notion HTTP API or OAuth service. |
+| [MCP](https://www.notion.com/help/notion-mcp) and automation | 110 local tools including rich documents and visual review, resources, command-line access, links and reviewed edits, including report reads, button previews and schedule management | Folio uses its own tool contracts and local IDs. Third-party clients need the local bridge. It is not a drop-in Notion HTTP API or OAuth service. |
 
 ## What still needs a service or a separate client
 

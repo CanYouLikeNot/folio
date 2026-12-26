@@ -96,6 +96,16 @@ for width in (16,32,128):
     atomic(clip_dir / f"{width}.png", (base / "build/Folio.iconset" / f"icon_{width}x{width}.png").read_bytes())
 cliphost = bridge.with_name("clip-host.cjs")
 atomic(cliphost,(base / 'dist/clip-host.cjs').read_bytes())
+import hashlib
+model = bridge.with_name('folio-meaning')
+model_build = base / 'build/folio-meaning'
+subprocess.run(['/usr/bin/codesign','--verify','--strict',model_build],check=True)
+atomic(model,model_build.read_bytes())
+model.chmod(0o700)
+receipt = bridge.with_name('managed.json')
+enabled = json.loads(receipt.read_bytes()).get('enabled',True) if receipt.is_file() else True
+files = {f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in (bridge,reader,model,cliphost,bridge.with_name('folio-cli.cjs'))}
+atomic(receipt,json.dumps(dict(enabled=enabled,files=files)).encode())
 import shlex
 wrapper = bridge.with_name("clip-host")
 atomic(wrapper,("#!/bin/sh\n# Folio Web Clipper\nexec " + shlex.quote(node)+" "+shlex.quote(str(cliphost))+' "$@"\n').encode())

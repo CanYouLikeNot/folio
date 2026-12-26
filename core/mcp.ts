@@ -1740,6 +1740,41 @@ tool(
   },
   'update',
 )
+import { workList, inspect, network, meaning } from './focus'
+tool(
+  'task_centre',
+  'Combined database tasks and page checklists. Includes priority, due date, source, blocked state and parent completion.',
+  { ...pagination, state: z.enum(['all', 'done', 'open', 'blocked']).default('open'), query: str.optional() },
+  (a) => {
+    const rows = workList(db).filter(
+      (x) =>
+        (a.state === 'all' ||
+          (a.state === 'done' ? x.done : !x.done && (a.state !== 'blocked' || x.blocked))) &&
+        (!a.query || [x.title, x.source, x.owner].join(' ').toLowerCase().includes(a.query.toLowerCase())),
+    )
+    return { total: rows.length, results: rows.slice(a.offset, a.offset + a.limit) }
+  },
+)
+tool(
+  'review_workspace',
+  'Find possible duplicates, stale pages, due reviews and broken local page links. Read only.',
+  { ...pagination, days: z.number().int().min(1).max(3650).default(90) },
+  (a) => {
+    const rows = inspect(db, a.days)
+    return { total: rows.length, results: rows.slice(a.offset, a.offset + a.limit) }
+  },
+)
+tool(
+  'semantic_search',
+  'Find local pages using English word embeddings and keyword matches. Returns matched words.',
+  { query: str.trim().min(1).max(500) },
+  (a) => meaning(db, a.query),
+)
+tool('page_connections', 'Explore links, backlinks and hierarchy for a page.', { id, ...pagination }, (a) => {
+  const rows = network(db, a.id)
+  return { total: rows.length, results: rows.slice(a.offset, a.offset + a.limit) }
+})
+
 tool(
   'list_checklist_items',
   'Find individual tick boxes inside local page bodies. Use edit_block with page, block and rev to change one.',

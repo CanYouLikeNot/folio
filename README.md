@@ -8,7 +8,7 @@
 
 ![A fictional launch plan in the Folio editor](docs/images/editor.png)
 
-**New in 1.18** · Create handovers, research reports, technical guides, development plans and meeting notes in Templates. Connected assistants can write native layouts, embed captioned screenshots and check the saved result. Choose **Help → Save Assistant Tools…** to install or refresh the optional bridge. Extract the ZIP and follow README.txt.
+**New in 1.19** · Open Home for daily priorities, unified tasks, workspace maintenance, English semantic search, a visual connections graph and a page designer with preview and undo. Share selected pages with a read-only mobile browser over Tailscale. Existing bridge users can enable managed updates by installing the refreshed tools once through **Help → Save Assistant Tools…**. [See the feature guide](docs/Features.md).
 
 **Updating from 1.17 or later** · Choose **Folio → Check for Updates…** or find it under **Settings**. Folio contacts GitHub on request, checks the release signature and offers a compatible patch or the full app. Choose **Install and restart** when ready. Folio saves open pages and keeps the previous app for recovery.
 
@@ -16,14 +16,15 @@
 
 | Installed version | Apple silicon Mac download |
 | --- | --- |
-| New user, custom build or other version | [Full Folio 1.18.0 app](https://github.com/crabclawai-coder/folio/releases/download/v1.18.0/Folio-1.18.0-mac-arm64.zip) |
-| Official 1.17.0 | [1.17 → 1.18 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.18.0/Folio-Patch-1.17.0-to-1.18.0-mac-arm64.zip) |
-| Official 1.16.0 | [1.16 → 1.18 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.18.0/Folio-Patch-1.16.0-to-1.18.0-mac-arm64.zip) |
-| Official 1.14.0 | [1.14 → 1.18 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.18.0/Folio-Patch-1.14.0-to-1.18.0-mac-arm64.zip) |
+| New user, custom build or other version | [Full Folio 1.19.0 app](https://github.com/crabclawai-coder/folio/releases/download/v1.19.0/Folio-1.19.0-mac-arm64.zip) |
+| Official 1.18.0 | [1.18 → 1.19 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.19.0/Folio-Patch-1.18.0-to-1.19.0-mac-arm64.zip) |
+| Official 1.17.0 | [1.17 → 1.19 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.19.0/Folio-Patch-1.17.0-to-1.19.0-mac-arm64.zip) |
+| Official 1.16.0 | [1.16 → 1.19 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.19.0/Folio-Patch-1.16.0-to-1.19.0-mac-arm64.zip) |
+| Official 1.14.0 | [1.14 → 1.19 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.19.0/Folio-Patch-1.14.0-to-1.19.0-mac-arm64.zip) |
 
 ### Applying a patch manually
 
-1. Quit Folio with **⌘Q**. Allow 700 MB of free space. Unzip the matching patch and open **Update Folio to 1.18.0**.
+1. Quit Folio with **⌘Q**. Allow 700 MB of free space. Unzip the matching patch and open **Update Folio to 1.19.0**.
 2. Check the location, click **Update Folio**, then **Show in Finder**.
 3. Copy the new **Folio** app with **⌘C**, open **Drag Folio here**, press **⌘V** and choose **Replace**. Reopen Folio from Applications.
 
@@ -49,7 +50,7 @@ On a fresh Mac, Folio opens **Welcome to Folio**, its only example page. The scr
 
 - **Glimmer** runs a local language model on demand. Press **⌘ J** to work with selected notes and files. Preview database autofill before accepting changes.
 - **Whisper** transcribes meetings and imported recordings locally. With everyone’s consent, you can record the microphone and optionally include Mac playback on macOS 14.2 or later. Review the transcript and source labels before saving.
-- **Codex** can use the 106-tool MCP server to search, read, create and edit local records even when the window is closed. Try “Use Folio to list my overdue tasks with links.”
+- **Codex** can use the 110-tool MCP server to search, read, create and edit local records even when the window is closed. Try “Use Folio to list my overdue tasks with links.”
 - **Web Clipper** offers an optional browser button for reviewing clips.
 
 See [installation and model requirements](docs/Development.md), [the full feature guide](docs/Features.md) and [the MCP reference](docs/Codex.md).

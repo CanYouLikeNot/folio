@@ -1,6 +1,6 @@
 # Use Folio with Codex
 
-After [installing the bridge](Development.md), the local server is registered as **folio** for this Mac user. Its 106 tools and page resources are available to Codex independently of the Folio window. The personal skill is installed at `~/.agents/skills/folio/SKILL.md`.
+After [installing the bridge](Development.md), the local server is registered as **folio** for this Mac user. Its 110 tools and page resources are available to Codex independently of the Folio window. The personal skill is installed at `~/.agents/skills/folio/SKILL.md`.
 
 ## Everyday requests
 
@@ -54,7 +54,7 @@ folio attach PAGE_ID "/path/to/image.png" "Choose the correct project" BLOCK_ID
 folio preview PAGE_ID review.png
 ```
 
-To install or refresh the separate bridge after updating the app, choose **Help → Save Assistant Tools…**, extract the ZIP and follow README.txt. The package includes the bridge and skill for use without rebuilding the app. Start a fresh assistant session afterwards.
+For first-time setup or a bridge installed before 1.19, choose **Help → Save Assistant Tools…**, extract the ZIP and follow README.txt. The package includes the bridge and skill for use without rebuilding the app. Managed executables refresh automatically when Folio starts. You can opt out under Settings. Start a fresh assistant session afterwards.
 
 ## Terminal
 
@@ -95,6 +95,7 @@ The resource `folio://workspace` lists top-level pages. `folio://page/{id}` expo
 | Sidebar | `get_sidebar_tabs`, `update_sidebar_tabs` |
 | Discovery | `open_in_folio`, `search`, `fetch`, `list_pages`, `list_page_backlinks`, `list_blocks` |
 | Page decoration | `list_page_art` |
+| Daily focus | `task_centre`, `review_workspace`, `semantic_search`, `page_connections` |
 | Rich documents | `get_document_guide`, `compose_document`, `capture_screenshot`, `review_page_layout` |
 | Pages and blocks | `create_pages`, `update_page`, `edit_block`, `edit_passage`, `move_block`, `insert_linked_block`, `move_pages`, `duplicate_page`, `update_page_favorites`, `delete_pages`, `restore_pages` |
 | Databases | `create_database`, `query_data_sources`, `update_data_source`, `set_relation_pair`, `create_view`, `update_view`, `preview_formula`, `reorder_rows`, `preview_row_import`, `import_rows` |

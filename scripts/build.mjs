@@ -5,6 +5,15 @@ import { writeGuide } from './guide.mjs'
 import { assets } from './art.mjs'
 mkdirSync('dist', { recursive: true })
 mkdirSync('build', { recursive: true })
+execFileSync('/usr/bin/swiftc', [
+  '-O',
+  '-target',
+  'arm64-apple-macos13.0',
+  'desktop/Meaning.swift',
+  '-o',
+  'build/folio-meaning',
+])
+execFileSync('/usr/bin/codesign', ['--verify', '--strict', 'build/folio-meaning'])
 const tap = 'build/folio-mac-audio'
 const swiftTap = 'desktop/MacAudio.swift'
 if (!existsSync(tap) || statSync(swiftTap).mtimeMs >= statSync(tap).mtimeMs)
@@ -40,6 +49,7 @@ await Promise.all([
       main: 'desktop/main.ts',
       preload: 'desktop/preload.ts',
       'folio-mcp': 'core/mcp.ts',
+      'folio-mobile': 'desktop/reader.ts',
       'folio-cli': 'core/cli.ts',
       'clip-host': 'desktop/clip-host.ts',
     },

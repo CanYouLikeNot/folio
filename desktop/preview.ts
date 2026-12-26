@@ -59,6 +59,9 @@ export function renderPreview(win: BrowserWindow, id: string, home: string) {
       const view = await win.webContents.executeJavaScript(
         '(' + measure.toString() + ')(' + JSON.stringify(id) + ',' + JSON.stringify(offset) + ')',
       )
+      await win.capturePage(view.rect, { stayHidden: true, stayAwake: true })
+      win.webContents.invalidate()
+      await new Promise((resolve) => setTimeout(resolve, 350))
       const image = await win.capturePage(view.rect, { stayHidden: true, stayAwake: true })
       if (image.isEmpty()) throw Error('Empty capture')
       writeFileSync(join(home, 'page.png'), image.toPNG(), { flag: 'wx' })

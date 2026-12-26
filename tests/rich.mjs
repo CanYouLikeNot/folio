@@ -37,6 +37,14 @@ async function call(name, args = {}, fail = false) {
   return data
 }
 try {
+  const sample = await call('compose_document', {
+    title: 'Vehicle maintenance',
+    sections: [{ type: 'actions', markdown: '- Inspect the engine' }],
+  })
+  assert.ok((await call('task_centre', { query: 'Inspect the engine' })).total === 1)
+  assert.ok((await call('semantic_search', { query: 'vehicle' })).results.some((r) => r.id === sample.id))
+  assert.equal((await call('page_connections', { id: sample.id })).total, 0)
+  assert.equal((await call('review_workspace')).total, 0)
   const guide = await call('get_document_guide')
   assert.equal(guide.templates.length, 5)
   for (const { example } of guide.templates) {

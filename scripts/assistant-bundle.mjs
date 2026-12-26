@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 export function assistantBundle(licences = []) {
   const files = [
     'scripts/install-local.py',
+    'build/folio-meaning',
     'build/folio-read',
     'dist/folio-mcp.cjs',
     'dist/folio-cli.cjs',
@@ -37,7 +38,7 @@ Restart your client or open a fresh session. Verify the connection in Terminal w
 ~/.local/bin/folio status
 ~/.local/bin/folio tools compose_document
 
-See docs/Codex.md for examples. After updating Folio, export a fresh archive from Help and repeat the installation to update the separate bridge. Your pages are preserved.
+See docs/Codex.md for examples. This installation enables managed bridge updates when Folio starts. Disable them under Settings. Restart your assistant to discover new tools. Your pages are preserved.
 `)
   writeFileSync('build/Folio-Assistant.zip', zipSync(entries, { level: 6 }))
 }

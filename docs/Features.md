@@ -263,3 +263,16 @@ See [Comparison with Notion](Parity.md) for remaining differences.
 The local implementation draws on public descriptions of [Notion databases](https://www.notion.com/help/intro-to-databases), [views and filters](https://www.notion.com/help/views-filters-and-sorts), [timelines](https://www.notion.com/help/timelines), [sub-items and dependencies](https://www.notion.com/help/tasks-and-dependencies) and [Notion MCP](https://www.notion.com/help/notion-mcp). Folio has its own interface, local data model and MCP implementation.
 
 It serves one macOS account. There is no hosted sign-in, user administration, sharing by URL, team permission system, simultaneous multi-user editing, online publishing, synchronisation across devices, cloud inbox or mail delivery. Glimmer and Whisper handle selected local AI tasks. Hosted Notion AI agents, online embeds and third-party service automations are separate. Form layouts, formulas, charts, map capabilities and styling are local implementations with narrower options. Editing Folio never edits a Notion original.
+
+## Daily focus
+
+Open Home for the new tools. Counts refresh when edits are saved and every five minutes while Home is open.
+
+- **Task centre** combines database tasks and individual checkboxes. Child checks inherit dates and priority. Ready excludes checks from finished parent tasks and blocked work. Use the same view in My tasks.
+- **Decision pages** looks for titles containing decision, approval or sign-off. Open the record to check whether a decision is still needed.
+- **Maintenance** flags repeated titles in one location, identical long document text, links to missing or binned local pages, due reviews and records untouched for 90 days. Inspect matches before making changes. Folio leaves them intact.
+- **Meaning search** expands English words using local Apple word embeddings. It displays the matched terms. When the model is unavailable, it uses keywords.
+- **Connections** draws incoming and outgoing links, relations and parent and child pages. Choose a neighbour to explore it or the centre to open the page.
+- **Design page** compares two rendered views. Choose the changes you want, preview and apply. Undo is available immediately in the same panel if the revision still matches. For later recovery use page history.
+- **Mobile** opens a read-only web view of selected pages for 15 minutes on Tailscale. It requires the Tailscale Mac app in Applications and Node 26 in a standard Homebrew location. Sign in on both devices. Select up to 50 documents, start the reader, copy the full link privately to Safari and keep Folio open. Anyone on the same private network with that link can read the selected documents. It uses HTTP inside the Tailscale tunnel. Page text and properties can include private data. The reader excludes attachment downloads, interactive databases and editing. Stop sharing to block further requests. Previously viewed text can remain on the phone.
+- **Automatic assistant updates** refresh managed executables on launch. Existing installations from older versions need a one-time setup through Help → Save Assistant Tools. Extract the archive and follow README.txt. Disable updates under Settings. Modified executables are left alone. Start a new assistant session after updating.

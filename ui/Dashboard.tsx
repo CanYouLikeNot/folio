@@ -65,19 +65,36 @@ import { calendarItems } from '../core/dates'
 import { taskPlan } from '../core/projects'
 import type { ChecklistItem } from '../core/types'
 
+import { Focus, TodayPanel } from './Focus'
 function Tasks() {
+  const [all, select] = useState(false)
   const [checks, show] = useState(false)
   return (
     <>
       <div className="search-tabs task-tabs">
-        <button className={!checks ? 'current' : ''} onClick={() => show(false)}>
+        <button className={all ? 'current' : ''} onClick={() => select(true)}>
+          Task centre
+        </button>
+        <button
+          className={!all && !checks ? 'current' : ''}
+          onClick={() => {
+            select(false)
+            show(false)
+          }}
+        >
           Database tasks
         </button>
-        <button className={checks ? 'current' : ''} onClick={() => show(true)}>
+        <button
+          className={!all && checks ? 'current' : ''}
+          onClick={() => {
+            select(false)
+            show(true)
+          }}
+        >
           Page checklists
         </button>
       </div>
-      {checks ? <Checklists /> : <TaskList />}
+      {all ? <Focus mode="Tasks" /> : checks ? <Checklists /> : <TaskList />}
     </>
   )
 }
@@ -623,6 +640,7 @@ function HomeView() {
           </div>
         </div>
       </section>
+      <TodayPanel />
       <Recent />
       <TaskList compact />
       <section className="upcoming">

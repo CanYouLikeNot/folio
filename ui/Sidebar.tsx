@@ -56,7 +56,7 @@ export function PageMenu({
   close: () => void
   full?: boolean
 }) {
-  const { act, nav, create, update } = useApp()
+  const { act, nav, create, update, overlay } = useApp()
   const action = (name: string) => {
     close()
     void act(name, p.id)
@@ -65,6 +65,19 @@ export function PageMenu({
     <>
       {full && (
         <>
+          {['Connections', ...(!p.db && !p.folder && !p.template && !p.locked ? ['Design page'] : [])].map(
+            (title) => (
+              <Row
+                key={title}
+                onClick={() => {
+                  close()
+                  overlay({ type: 'focus', title, id: p.id })
+                }}
+              >
+                {title}
+              </Row>
+            ),
+          )}
           <div className="fonts">
             {(['default', 'serif', 'mono'] as const).map((f) => (
               <button

@@ -52,6 +52,8 @@ const [output] = await packager({
     resolve('build/DEPENDENCIES.txt'),
     resolve('docs/Folio.html'),
     resolve('build/Folio-Assistant.zip'),
+    resolve('build/folio-meaning'),
+    resolve('dist/folio-mobile.cjs'),
     resolve('build/folio-read'),
     resolve('build/folio-mac-audio'),
   ],

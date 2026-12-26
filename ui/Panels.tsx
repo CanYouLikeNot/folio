@@ -852,6 +852,7 @@ function SettingsPanel() {
       </p>
       <hr />
       <h3>Local AI and Codex</h3>
+      <BridgePrefs />
       <p>
         {index.ai ? 'Glimmer chat is installed.' : 'Glimmer chat was not found.'} Ask uses local inference
         with tools switched off. Codex uses the separate Folio MCP server and its own model settings.
@@ -919,9 +920,16 @@ function Export({ m }: { m: Overlay }) {
   )
 }
 import { ClipEditor, ClipSetup, PendingClips } from './Clips'
+import { Focus, BridgePrefs } from './Focus'
 export function Overlays({ m }: { m: Overlay }) {
   const { overlay } = useApp()
   switch (m.type) {
+    case 'focus':
+      return (
+        <Modal title={m.title} width={1000} close={() => overlay(null)}>
+          <Focus mode={m.title!} id={m.id} initial={m.detail} modal />
+        </Modal>
+      )
     case 'dateMention':
       return <DateMention detail={m.detail} />
     case 'reviewClip':

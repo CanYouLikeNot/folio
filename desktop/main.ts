@@ -76,6 +76,20 @@ protocol.registerSchemesAsPrivileged([
     privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true },
   },
 ])
+import { inspect, workList, design, network, meaning } from '../core/focus'
+import { mobile, stopMobile, mobileState } from './readerHost'
+import { refreshBridge } from './bridge'
+import { preview } from '../core/preview'
+const undoLayout = new Map<string, number>()
+function bridgePrefs(enable?: boolean) {
+  if (!app.isPackaged || process.env.FOLIO_HOME) return { installed: false }
+  return refreshBridge(
+    join(app.getPath('home'), 'Library/Application Support/Folio/Bridge'),
+    __dirname,
+    process.resourcesPath,
+    enable,
+  )
+}
 let db: Workspace
 type WindowState = { ready: boolean; pending?: string; closing?: string; approved?: boolean }
 const windows = new Map<BrowserWindow, WindowState>()
@@ -464,6 +478,67 @@ async function run(win: BrowserWindow, op: string, a: any) {
       return db.backlinks(a.id)
     case 'attachments':
       return db.attachments(a.id)
+    case 'overview': {
+      const tasks = workList(db),
+        issues = inspect(db)
+      const decisions = db
+        .list()
+        .filter((p) => !p.template && /\b(decisions?|approval|sign.off)\b/i.test(p.title))
+        .sort((a, b) => b.updated.localeCompare(a.updated))
+        .slice(0, 6)
+      return { tasks, issues, decisions, mobile: mobileState() }
+    }
+    case 'meaning':
+      return meaning(db, String(a.query).slice(0, 500))
+    case 'network':
+      return network(db, a.id)
+    case 'startMobile':
+      return mobile(db, a.ids)
+    case 'stopMobile':
+      stopMobile()
+      return null
+    case 'mobileState':
+      return mobileState()
+    case 'bridgePrefs':
+      return bridgePrefs(typeof a.enabled === 'boolean' ? a.enabled : undefined)
+    case 'layoutPreview': {
+      const p = db.get(a.id)
+      const { patch, changes } = design(p, a.options)
+      const offset = Math.max(0, Number(a.offset) || 0)
+      const render = async (page: typeof p) => {
+        const view = await preview(db, page, offset)
+        return {
+          image: 'data:image/png;base64,' + view.data.toString('base64'),
+          next: view.metrics.next_offset,
+        }
+      }
+      const before = await render(p)
+      return {
+        rev: p.rev,
+        changes,
+        before,
+        after: changes.length ? await render({ ...p, ...patch }) : before,
+      }
+    }
+    case 'layoutApply': {
+      const p = db.get(a.id)
+      if (!a.rev || a.rev !== p.rev) throw Error('Page changed. Preview again.')
+      const { patch, changes } = design(p, a.options)
+      if (!changes.length) throw Error('No layout changes.')
+      const saved = db.update(p.id, patch, p.rev)
+      undoLayout.set(p.id, saved.rev)
+      return saved.rev
+    }
+    case 'layoutUndo': {
+      const p = db.get(a.id)
+      if (!a.rev || p.rev !== a.rev || undoLayout.get(p.id) !== p.rev)
+        throw Error('Page changed. Use version history.')
+      const { blocks, icon, wide, cover, coverFocus } = db.version(p.id, p.rev - 1)
+      db.update(p.id, { blocks, icon, wide, cover, coverFocus }, p.rev)
+      undoLayout.delete(p.id)
+      return true
+    }
+
     case 'checklists':
       return db.checklists(a.page)
     case 'tick':
@@ -879,6 +954,7 @@ app.on('will-quit', () => {
   endAudio()
   cancelGlimmer()
   cancelSpeech()
+  stopMobile()
   db?.close()
 })
 app.whenReady().then(() => {
@@ -1015,6 +1091,11 @@ app.whenReady().then(() => {
   if (snapshot) {
     createWindow(snapshot)
     return
+  }
+  try {
+    bridgePrefs()
+  } catch {
+    console.warn('Check Assistant Tools in Settings.')
   }
   installMenus()
   if (app.isPackaged && !process.env.FOLIO_HOME) app.setAsDefaultProtocolClient('folio')
