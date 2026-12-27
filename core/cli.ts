@@ -30,6 +30,9 @@ const usage = `Folio on this Mac
   folio preview <page> <new.png> [offset]  Render a saved page without opening the workspace
   folio attach <page> <file path> [image caption] [after block ID]
   folio save <file ID> <new path>     Save a verified copy without overwriting
+  folio export-pages <ID> [--children] [--no-files] [--zip]  Make an editable private copy
+  folio inspect-pages <file.folio>     Review a page file and get its fingerprint
+  folio import-pages <file.folio> <fingerprint> [parent ID]  Add reviewed copies
   folio tools [name]                 List local tools or print one input schema
   folio call <name>                  Read one JSON object from stdin, call that tool`
 async function main() {
@@ -53,7 +56,21 @@ async function main() {
     console.log(usage)
     return
   }
-  if (!['status', 'search', 'fetch', 'tools', 'call', 'preview', 'attach', 'save'].includes(command))
+  if (
+    ![
+      'status',
+      'search',
+      'fetch',
+      'tools',
+      'call',
+      'preview',
+      'attach',
+      'save',
+      'export-pages',
+      'inspect-pages',
+      'import-pages',
+    ].includes(command)
+  )
     throw Error(usage)
   const client = new Client({ name: 'Folio local command', version: packageInfo.version })
   const env: Record<string, string> = {}
@@ -73,6 +90,73 @@ async function main() {
         .join('\n')
       if (result.isError) throw Error(parts)
       return JSON.parse(parts)
+    }
+    if (command === 'export-pages') {
+      const [page, ...flags] = args
+      if (!page || flags.some((f) => !['--children', '--zip', '--no-files'].includes(f))) throw Error(usage)
+      const input = {
+        page_ids: [page],
+        include_subpages: flags.includes('--children'),
+        include_files: !flags.includes('--no-files'),
+      }
+      const preview = await call('preview_page_export', input)
+      const file = await call('export_pages', {
+        ...input,
+        legacy_zip: flags.includes('--zip'),
+        fingerprint: preview.fingerprint,
+      })
+      console.log(JSON.stringify({ ...file, pages: preview.pages, files: preview.file_count }))
+      return
+    }
+    if (command === 'inspect-pages' || command === 'import-pages') {
+      if (
+        (command === 'inspect-pages' && args.length !== 1) ||
+        (command === 'import-pages' && (args.length < 2 || args.length > 3))
+      )
+        throw Error(usage)
+      const fd = openSync(args[0], 'r')
+      try {
+        const stat = fstatSync(fd)
+        if (!stat.isFile() || stat.size < 1 || stat.size > 256 * 1024 * 1024)
+          throw Error('Choose a Folio file up to 256 MB.')
+        const upload = await call('create_file_upload', { name: basename(args[0]), bytes: stat.size })
+        let offset = 0
+        for await (const bytes of createReadStream(args[0], {
+          fd,
+          autoClose: false,
+          highWaterMark: upload.max_part_bytes,
+        })) {
+          const next = await call('upload_file_part', {
+            upload_id: upload.upload_id,
+            offset,
+            base64: bytes.toString('base64'),
+          })
+          offset = next.next_offset
+        }
+        const input = { upload_id: upload.upload_id }
+        if (command === 'inspect-pages') {
+          const preview = await call('preview_page_import', { ...input, limit: 200 })
+          while (preview.next_offset != null) {
+            const more = await call('preview_page_import', {
+              ...input,
+              limit: 200,
+              offset: preview.next_offset,
+            })
+            preview.items.push(...more.items)
+            preview.files.push(...more.files)
+            preview.next_offset = more.next_offset
+          }
+          console.log(JSON.stringify(preview))
+        } else
+          console.log(
+            JSON.stringify(
+              await call('import_pages', { ...input, fingerprint: args[1], parent_id: args[2] }),
+            ),
+          )
+      } finally {
+        closeSync(fd)
+      }
+      return
     }
     if (command === 'preview') {
       if (args.length < 2 || args.length > 3 || !args[1].endsWith('.png')) throw Error(usage)

@@ -62,6 +62,12 @@ export interface Context {
   peek: (id: string, rows: string[], mode?: 'page' | 'side' | 'centre') => Promise<void>
   prefs: (a: Partial<Preferences>) => Promise<void>
   refresh: () => Promise<void>
+  commitSprint: (
+    id: string,
+    rev: number,
+    change: import('../core/sprints').SprintChange,
+    serial: number,
+  ) => Promise<ReturnType<typeof import('../core/sprints').editSprint>>
   create: (
     a?: PageInput & { fromTemplate?: import('../core/templates').RowChoice },
     open?: boolean,

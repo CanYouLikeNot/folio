@@ -210,11 +210,11 @@ export function PageMenu({
           <Row icon={History} onClick={() => action('history')}>
             Version history
           </Row>
-          <Row icon={Download} onClick={() => action('export')}>
-            Export…
-          </Row>
         </>
       )}
+      <Row icon={Download} onClick={() => action('export')}>
+        Export…
+      </Row>
       <Row icon={p.locked ? Unlock : Lock} onClick={() => action('lock')}>
         {p.locked ? 'Unlock page' : 'Lock page'}
       </Row>

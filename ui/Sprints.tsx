@@ -6,7 +6,7 @@ import './local.css'
 type Plan = ReturnType<typeof readSprints>
 const display = (n: number) => n.toLocaleString('en-GB', { maximumFractionDigits: 2 })
 export function Sprints({ db, close }: { db: Summary | Page; close: () => void }) {
-  const { flush, refresh, nav } = useApp()
+  const { flush, commitSprint, nav } = useApp()
   const [plan, load] = useState<Plan>()
   const [key, select] = useState(''),
     [ids, check] = useState<string[]>([]),
@@ -34,11 +34,10 @@ export function Sprints({ db, close }: { db: Summary | Page; close: () => void }
     wait(true)
     fail('')
     try {
-      const res = await run('editSprint', { id: db.id, change, rev: plan.rev, serial: plan.serial })
-      await refresh()
+      const res = await commitSprint(db.id, plan.rev, change, plan.serial)
       await read(
         change.op === 'save' && !change.cycle
-          ? res.planning.cycles.at(-1).id
+          ? res.planning.cycles.at(-1)?.id
           : change.op === 'remove'
             ? ''
             : change.op === 'assign'

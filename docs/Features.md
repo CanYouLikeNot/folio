@@ -1,5 +1,29 @@
 # Working in Folio
 
+## Share editable Folio pages
+
+### Send a copy from your Mac
+
+1. Open a page, file folder, database or row. Choose **••• → Export…** or press **⌘ ⇧ E**. Choose **Folio pages**.
+2. Search for any additional pages you want to share. Include both ends of a link or relation to keep it working. Folio never follows a link to add another page automatically.
+3. Choose **Include subpages and rows** for the whole branch. A database includes all selected rows, even ones hidden by view filters, as well as hidden properties and row templates. For an empty database structure, clear the box. A row shared without its database becomes an ordinary page with its properties.
+4. Check **Include files** for original attachments, pictures and custom art. Clear it to omit the bytes. File names and captions can remain as text. Expand the totals to review page titles and file names. Check the content itself for personal information, including hidden fields, code, file metadata and web links.
+5. Choose **Export** and a new file name. Send the resulting `.folio` file through a service you trust. If the recipient uses an older Folio, choose **Save as ZIP for older Folio versions** instead. Leave that ZIP intact. Earlier versions can import it using **Import** and may group it under a restored workspace.
+
+### Receive a copy
+
+Double-click the `.folio` file on a Mac with Folio 1.21 or choose **Import** in the sidebar. Check the contents. Leave **Workspace** selected or search for an unlocked destination page and select it. Choose **Import copies**. The first new page opens. Importing again creates another set of copies, even if the titles match.
+
+The recipient gets editable blocks, checklists, page art, tables, database fields and saved views. Internal links connect the new copies. Links to omitted pages lose their targets. Included files are checked for corruption, but you should only open files from a source you trust. Changes remain independent. The file is unencrypted and anyone who has it can read it.
+
+**Privacy** · Private workspace settings, device permissions, comments, history, Bin items, reminders, automation rules, AI skill settings, action recipes and recurring schedules stay behind. A file contains current selected content, including text that you typed into a page. Never use **Full workspace ZIP** to share selected pages. That format is for private recovery and includes history, the Bin and settings.
+
+### Transfer pages on a phone
+
+On a trusted phone, open a page and tap the share icon. Review **Export**, choose **Create file**, then **Download .folio**. Use the system share option when offered, or share the downloaded file from Files. To receive a file, choose **Pages → Import**, select the file and tap **Import copies** after checking the preview. To import below an existing page, open that page, tap the share icon and select **Import**. Select **Save as ZIP for older Folio versions** to send a compatibility ZIP. Use the Mac to select several independent pages or include database templates.
+
+Share up to 5,000 pages and 5,000 attachments in a file. The Mac limit is 256 MB, including up to 24 MB of page data. The phone limit is 32 MB. Choose a smaller branch or leave out attachments if necessary.
+
 ## Pages and blocks
 
 Create a page with **⌘ N**. Press Return after its title. Use **/** for the block menu and **@** to link another page. Select text to format it. Drag a handle to move a block, use Tab or ⇧ Tab to change nesting, or choose columns from the block menu. A page can contain headings, lists, to-dos, toggles, code, tables, quotes, callouts, equations, a table of contents, media, subpages and linked databases.
@@ -262,7 +286,7 @@ See [Comparison with Notion](Parity.md) for remaining differences.
 
 The local implementation draws on public descriptions of [Notion databases](https://www.notion.com/help/intro-to-databases), [views and filters](https://www.notion.com/help/views-filters-and-sorts), [timelines](https://www.notion.com/help/timelines), [sub-items and dependencies](https://www.notion.com/help/tasks-and-dependencies) and [Notion MCP](https://www.notion.com/help/notion-mcp). Folio has its own interface, local data model and MCP implementation.
 
-It serves one macOS account. There is no hosted sign-in, user administration, sharing by URL, team permission system, simultaneous multi-user editing, online publishing, synchronisation across devices, cloud inbox or mail delivery. Glimmer and Whisper handle selected local AI tasks. Hosted Notion AI agents, online embeds and third-party service automations are separate. Form layouts, formulas, charts, map capabilities and styling are local implementations with narrower options. Editing Folio never edits a Notion original.
+It serves one macOS account. Sharing sends an independent file. The optional phone interface connects to the running Mac. Hosted accounts, team permissions, simultaneous multi-user editing, online publishing, continuous synchronisation between workspaces, cloud inboxes and mail delivery are outside its scope. Glimmer and Whisper handle selected local AI tasks. Hosted Notion AI agents, online embeds and third-party service automations are separate. Form layouts, formulas, charts, map capabilities and styling are local implementations with narrower options. Editing Folio never edits a Notion original.
 
 ## Daily focus
 
@@ -274,5 +298,25 @@ Open Home for the new tools. Counts refresh when edits are saved and every five 
 - **Meaning search** expands English words using local Apple word embeddings. It displays the matched terms. When the model is unavailable, it uses keywords.
 - **Connections** draws incoming and outgoing links, relations and parent and child pages. Choose a neighbour to explore it or the centre to open the page.
 - **Design page** compares two rendered views. Choose the changes you want, preview and apply. Undo is available immediately in the same panel if the revision still matches. For later recovery use page history.
-- **Mobile** opens a read-only web view of selected pages for 15 minutes on Tailscale. It requires the Tailscale Mac app in Applications and Node 26 in a standard Homebrew location. Sign in on both devices. Select up to 50 documents, start the reader, copy the full link privately to Safari and keep Folio open. Anyone on the same private network with that link can read the selected documents. It uses HTTP inside the Tailscale tunnel. Page text and properties can include private data. The reader excludes attachment downloads, interactive databases and editing. Stop sharing to block further requests. Previously viewed text can remain on the phone.
+- **Mobile** offers a permanent address for one trusted device and a separate temporary reader for selected pages.
 - **Automatic assistant updates** refresh managed executables on launch. Existing installations from older versions need a one-time setup through Help → Save Assistant Tools. Extract the archive and follow README.txt. Disable updates under Settings. Modified executables are left alone. Start a new assistant session after updating.
+
+## Use Folio on your phone
+
+For everyday use, grant your own phone or tablet access once. The Mac stores the workspace and serves the mobile interface while Folio is running. Access starts off and resumes on launch only after you enable it. No public site, cloud copy or Folio login is needed.
+
+1. Keep the Mac awake with Folio open. Install the Tailscale Mac app in Applications and sign in. Connect Tailscale on the phone with the same account. The Mac needs Node 26 in a standard Homebrew location.
+2. On the Mac, choose **Home → Mobile** in Daily focus. Match the phone’s Tailscale address (starts with 100.) in **Choose your device**, especially if several devices have the same name. Use **Refresh devices** if necessary.
+3. Choose **Allow full access** only on a trusted personal device. **Any app on the approved device** can read and edit your active workspace through this service. One phone or tablet can be authorised at a time.
+4. Scan the QR code with the phone camera or open the displayed address. In Safari on iPhone, tap **Share → Add to Home Screen**, turn on **Open as Web App** if offered and tap **Add**. In Android Chrome, use **Add to Home screen**. The shortcut needs Tailscale each time you use it.
+5. Choose **Revoke phone access** on the Mac to close the connection and forget the device. Do this before giving a phone away. Previously displayed text, screenshots and downloaded files can remain on the phone. Closing the panel leaves access on. Quitting Folio stops the service.
+
+**Everyday use** · Home shows favourites and recent edits. Browse **Pages**, open a database to browse its rows, or **Search** titles, properties and content. **Tasks** includes page checklists and database tasks. Tick items in place or open a row to change its status. Tap **+** for a new top-level note, **Page** for a child or **Row** inside a database. Use **Edit** to rename a page or change text. A separate field for each styled passage preserves links and formatting. Add a checklist with one item per line. New changes use the same revision history as the desktop app.
+
+**Photos and files** · Choose **Photo** on a page, row or folder. Select a JPEG, PNG, WebP, TIFF or HEIC up to 24 MB. Add a caption on a page or row. Your Mac saves a JPEG copy up to 3,200 pixels on the longest side without copying the original location metadata. Keep originals separately. For a full-resolution file, use the Mac. Open **Attachments** for downloads up to 50 MB.
+
+**Limits** · The phone needs a live connection. It keeps no offline editing queue. Refresh shows the latest saved version. If someone edits the page on the Mac while you write, copy your draft before cancelling, refresh and review the latest text. Locked pages stay read-only. Manage the Bin, templates, database designs, rules, complex properties, layout and page actions on the Mac. An existing database rule can also run when you create a row or change a property from your phone.
+
+**Connection help** · The service uses HTTP inside the encrypted Tailscale connection, bound to the Mac’s Tailscale IPv4 address on port 47193. Keep the private network connected. If private DNS is disabled, use **Address not opening?** to find the numeric address. If access rules restrict your network, ask the administrator to allow only the approved phone to reach this Mac on TCP 47193. Check the Mac firewall too. Never forward the port or use a public tunnel. Revoke and reselect the phone if you reinstall Tailscale or change accounts.
+
+**Temporary reader** · To show a few documents for 15 minutes without granting editing access, select up to 50 pages under **Temporary reader**. Copy the entire link privately. Anyone on your Tailscale network with that link can read the selected pages’ text and properties. Downloads and editing are disabled. **Stop sharing** ends this separate session.

@@ -28,6 +28,8 @@ import {
 } from 'node:fs'
 import { clipId, clipboardClip, queuedClips, readClip, releaseClip, saveClip } from '../core/clips'
 import { connectClipper, clipperLocation } from './clipperSetup'
+import { previewExport, isPageArchive, readPackageFile } from '../core/pagePackage'
+import { reviewPageFile, acceptPageFile, savePageFile, discardPageFile } from './pageFiles'
 import { Workspace, fileUrl } from '../core/store'
 import { createFolder, folderView, updateFolder } from '../core/fileFolders'
 import { saveMeeting, setMeetingDefault, setupMeetingDatabase } from '../core/meetings'
@@ -78,8 +80,10 @@ protocol.registerSchemesAsPrivileged([
 ])
 import { inspect, workList, design, network, meaning } from '../core/focus'
 import { mobile, stopMobile, mobileState } from './readerHost'
+import { PhoneHost } from './phone/host'
 import { refreshBridge } from './bridge'
 import { preview } from '../core/preview'
+let phone: PhoneHost | undefined
 const undoLayout = new Map<string, number>()
 function bridgePrefs(enable?: boolean) {
   if (!app.isPackaged || process.env.FOLIO_HOME) return { installed: false }
@@ -218,6 +222,20 @@ function closeDecision(win: BrowserWindow, token: string, allowed: boolean) {
     })
   return true
 }
+let finderFile: string | undefined
+app.on('open-file', (e, path) => {
+  e.preventDefault()
+  if (snapshot || quitting || !/\.folio$/i.test(path)) return
+  finderFile = path
+  const win = currentWindow()
+  if (!win) {
+    if (app.isReady() && db) createWindow()
+    return
+  }
+  if (windows.get(win)?.ready) deliver(win, 'finderImport')
+  win.show()
+  win.focus()
+})
 app.on('open-url', (e, href) => {
   e.preventDefault()
   openLink(href)
@@ -486,12 +504,18 @@ async function run(win: BrowserWindow, op: string, a: any) {
         .filter((p) => !p.template && /\b(decisions?|approval|sign.off)\b/i.test(p.title))
         .sort((a, b) => b.updated.localeCompare(a.updated))
         .slice(0, 6)
-      return { tasks, issues, decisions, mobile: mobileState() }
+      return { tasks, issues, decisions, mobile: !!mobileState() || !!phone?.running }
     }
     case 'meaning':
       return meaning(db, String(a.query).slice(0, 500))
     case 'network':
       return network(db, a.id)
+    case 'phoneStatus':
+      return phone?.status()
+    case 'allowPhone':
+      return phone?.allow(a.id, a.ip)
+    case 'revokePhone':
+      return phone?.revoke()
     case 'startMobile':
       return mobile(db, a.ids)
     case 'stopMobile':
@@ -758,6 +782,20 @@ async function run(win: BrowserWindow, op: string, a: any) {
         return shell.openExternal(u.href)
       throw Error('Unsupported address')
     }
+    case 'previewExport':
+      return previewExport(db, a)
+    case 'exportPages':
+      return savePageFile(win, db, a)
+    case 'discardPages':
+      return discardPageFile(win, a.ticket)
+    case 'acceptPages':
+      return acceptPageFile(win, db, a.ticket, a.parent ?? null)
+    case 'finderImport': {
+      if (!finderFile) return null
+      const path = finderFile
+      finderFile = undefined
+      return reviewPageFile(win, path)
+    }
     case 'import': {
       const files = await dialog.showOpenDialog(win!, {
         title: 'Import to Folio',
@@ -765,17 +803,27 @@ async function run(win: BrowserWindow, op: string, a: any) {
         filters: [
           {
             name: 'Folio, Notion, calendar and documents',
-            extensions: ['zip', 'md', 'markdown', 'csv', 'txt', 'html', 'htm', 'ics'],
+            extensions: ['folio', 'zip', 'md', 'markdown', 'csv', 'txt', 'html', 'htm', 'ics'],
           },
           { name: 'All files', extensions: ['*'] },
         ],
       })
       if (files.canceled) return null
-      const input: Record<string, Uint8Array> = {}
+      const bundle = files.filePaths.find((path) => /\.folio(?:\.zip)?$/i.test(path))
+      if (bundle) {
+        if (files.filePaths.length !== 1) throw Error('Choose one Folio page file at a time.')
+        return reviewPageFile(win, bundle, readPackageFile(bundle))
+      }
+      const input: Record<string, Uint8Array> = Object.create(null)
       for (const path of files.filePaths) {
         if (statSync(path).size > 1024 * 1024 * 1024) throw Error('Choose files up to 1 GB')
         if (Object.hasOwn(input, basename(path))) throw Error('Choose files with different names')
-        input[basename(path)] = readFileSync(path)
+        const bytes = readFileSync(path)
+        if (/\.zip$/i.test(path) && isPageArchive(bytes)) {
+          if (files.filePaths.length !== 1) throw Error('Choose one Folio page file at a time.')
+          return reviewPageFile(win, path, bytes)
+        }
+        input[basename(path)] = bytes
       }
       if (db.one('SELECT id FROM pages LIMIT 1')) db.snapshot()
       if (files.filePaths.length === 1 && /\.ics$/i.test(files.filePaths[0])) {
@@ -955,10 +1003,12 @@ app.on('will-quit', () => {
   cancelGlimmer()
   cancelSpeech()
   stopMobile()
+  phone?.close()
   db?.close()
 })
 app.whenReady().then(() => {
   db = new Workspace()
+  if (!snapshot) phone = new PhoneHost(db, join(app.getPath('userData'), 'phone-device.json'))
   const tick = () => {
     try {
       runDue(db)
@@ -1020,6 +1070,7 @@ app.whenReady().then(() => {
           '## Organise a project',
           'Press ⌘ ⌥ N to create a database or choose Templates in the sidebar. Each row opens as a page. Use + beside the views to switch between a table, board, calendar, timeline and more.',
           '## Bring your work with you',
+          'Use the page menu → Export to send an editable Folio file. Open a .folio file from someone you trust, review its contents and choose Import copies.',
           'Choose Import for Markdown, HTML, CSV or a supported Notion export. Open Settings to back up your workspace with its files. Keep a separate copy on another drive.',
           '## Optional assistants',
           'If you have installed Glimmer, press ⌘ J to ask a question on this Mac. You can also connect Codex using the local MCP server. Information you ask Codex to read enters that session.',

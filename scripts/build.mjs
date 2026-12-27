@@ -1,5 +1,5 @@
 import { build } from 'esbuild'
-import { copyFileSync, mkdirSync, existsSync, statSync } from 'node:fs'
+import { readFileSync, writeFileSync, copyFileSync, mkdirSync, existsSync, statSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { writeGuide } from './guide.mjs'
 import { assets } from './art.mjs'
@@ -38,11 +38,48 @@ if (!process.argv.includes('--quick')) {
 }
 copyFileSync('ui/index.html', 'dist/index.html')
 const shared = { bundle: true, logLevel: 'info', legalComments: 'linked', minify: !process.env.FOLIO_DEBUG }
+// Bundle only the phone UI, app icons and built-in scenes into the isolated Node helper.
+await build({
+  ...shared,
+  platform: 'browser',
+  format: 'iife',
+  target: ['safari16', 'chrome110'],
+  jsx: 'automatic',
+  external: ['/coast.svg'],
+  entryPoints: ['ui/phone/App.tsx'],
+  outfile: 'build/phone.js',
+  legalComments: 'inline',
+  define: { 'process.env.NODE_ENV': '"production"' },
+})
+const phone = {}
+function add(path, type, file) {
+  phone[path] = [type, readFileSync(file).toString('base64')]
+}
+add('/', 'text/html;charset=utf-8', 'ui/phone/index.html')
+add('/manifest.webmanifest', 'application/manifest+json', 'ui/phone/manifest.webmanifest')
+add('/phone.js', 'text/javascript;charset=utf-8', 'build/phone.js')
+add('/phone.css', 'text/css;charset=utf-8', 'build/phone.css')
+add('/icon.png', 'image/png', 'build/Folio.iconset/icon_256x256.png')
+add('/large.png', 'image/png', 'build/Folio.iconset/icon_512x512.png')
+for (const scene of [
+  'coast',
+  'summit',
+  'dunes',
+  'forest',
+  'lunar',
+  'studio',
+  'waves',
+  'orchard',
+  'city',
+  'alpine',
+])
+  add('/' + scene + '.svg', 'image/svg+xml', 'dist/assets/' + scene + '.svg')
+writeFileSync('build/phone-assets.json', JSON.stringify(phone))
 await Promise.all([
   build({
     ...shared,
     platform: 'node',
-    define: { 'import.meta.dirname': '__dirname' },
+    define: { 'import.meta.dirname': '__dirname', FOLIO_PHONE_ASSETS: JSON.stringify(phone) },
     format: 'cjs',
     target: 'node22',
     entryPoints: {

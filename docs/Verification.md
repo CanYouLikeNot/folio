@@ -1,5 +1,7 @@
 # Import and export
 
+For a file from another Folio user, double-click it or choose **Import** in the sidebar. Check the list, select the destination and choose **Import copies**. For an older Mac version use the sender’s compatibility ZIP. [How to share editable pages](Features.md#share-editable-folio-pages)
+
 ## Moving from Notion
 
 1. In the workspace you control, request a [Notion export](https://www.notion.com/help/export-your-content). Select Markdown and CSV and include subpages and attachments. Keep an untouched copy of the downloaded ZIP.

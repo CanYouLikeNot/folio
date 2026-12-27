@@ -18,6 +18,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { zipSync, unzipSync, strFromU8, strToU8, type Zippable } from 'fflate'
 import Papa from 'papaparse'
 import TurndownService from 'turndown'
+import { importPages, isPageArchive, markedPackage, previewImport } from './pagePackage'
 import { block, blocksText } from './blocks'
 import { fileUrl, remapReferences, type Attachment, type Workspace } from './store'
 import { makeView, now, pageUrl, uid, type Comment, type Field, type Page, type Values } from './types'
@@ -410,6 +411,12 @@ export function parseCsv(text: string) {
   return { title: unique[0], fields, rows }
 }
 export function importFiles(db: Workspace, input: Record<string, Uint8Array>, parent: string | null = null) {
+  for (const [name, bytes] of Object.entries(input)) {
+    if (/\.folio(?:\.zip)?$/i.test(name) || (/\.zip$/i.test(name) && isPageArchive(bytes))) {
+      if (Object.keys(input).length !== 1) throw Error('Choose one Folio page file at a time.')
+      return importPages(db, bytes, previewImport(bytes).fingerprint, parent)
+    }
+  }
   const docs: Record<string, Uint8Array> = {}
   const expand = (files: Record<string, Uint8Array>, depth = 0) => {
     for (const [k, bytes] of Object.entries(files)) {
@@ -426,6 +433,8 @@ export function importFiles(db: Workspace, input: Record<string, Uint8Array>, pa
     }
   }
   expand(input)
+  if (markedPackage(docs) || (docs['Folio.json'] && JSON.parse(asText(docs['Folio.json'])).package))
+    throw Error('Choose the original Folio page file on its own.')
   if (docs['Folio.json']) return restorePortable(db, docs)
   return db.transaction(() => {
     const paths = Object.keys(docs)

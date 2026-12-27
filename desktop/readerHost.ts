@@ -23,20 +23,8 @@ export async function mobile(db: Workspace, ids: string[]) {
     if (p.template || p.db || p.folder) throw Error('Choose documents only.')
     return p.id
   })
-  const node = ['/opt/homebrew/bin/node', '/usr/local/bin/node'].find((f) => existsSync(f))
-  if (!node) throw Error('Install Node 26 for the mobile reader.')
-  const file = join(__dirname.includes('/app.asar/') ? process.resourcesPath : __dirname, 'folio-mobile.cjs')
   return new Promise((resolve, reject) => {
-    const proc = spawn(node, [file], {
-      env: {
-        FOLIO_HOME: db.root,
-        HOME: process.env.HOME,
-        TERM: 'xterm-256color',
-        TAILSCALE_BE_CLI: '1',
-        PATH: '/usr/bin:/bin:/opt/homebrew/bin:/usr/local/bin',
-      },
-      stdio: ['pipe', 'pipe', 'ignore'],
-    })
+    const proc = startHelper(db)
     child = proc
     const timeout = setTimeout(() => {
       if (child === proc) stopMobile()
@@ -69,5 +57,21 @@ export async function mobile(db: Workspace, ids: string[]) {
       }
     })
     proc.stdin.write(JSON.stringify(selection) + '\n')
+  })
+}
+
+export function startHelper(db: Workspace) {
+  const node = ['/opt/homebrew/bin/node', '/usr/local/bin/node'].find((f) => existsSync(f))
+  if (!node) throw Error('Install Node 26 for the mobile reader.')
+  const file = join(__dirname.includes('/app.asar/') ? process.resourcesPath : __dirname, 'folio-mobile.cjs')
+  return spawn(node, [file], {
+    env: {
+      FOLIO_HOME: db.root,
+      HOME: process.env.HOME,
+      TERM: 'xterm-256color',
+      TAILSCALE_BE_CLI: '1',
+      PATH: '/usr/bin:/bin:/opt/homebrew/bin:/usr/local/bin',
+    },
+    stdio: ['pipe', 'pipe', 'ignore'],
   })
 }

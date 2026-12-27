@@ -59,6 +59,23 @@ const [output] = await packager({
   ],
   protocols: [{ name: 'Folio page link', schemes: ['folio'] }],
   extendInfo: {
+    CFBundleDocumentTypes: [
+      {
+        CFBundleTypeName: 'Folio pages',
+        CFBundleTypeRole: 'Viewer',
+        LSHandlerRank: 'Owner',
+        LSItemContentTypes: ['uk.folio.localworkspace.pages'],
+        CFBundleTypeExtensions: ['folio'],
+      },
+    ],
+    UTExportedTypeDeclarations: [
+      {
+        UTTypeIdentifier: 'uk.folio.localworkspace.pages',
+        UTTypeDescription: 'Folio pages',
+        UTTypeConformsTo: ['public.data', 'public.archive'],
+        UTTypeTagSpecification: { 'public.filename-extension': ['folio'] },
+      },
+    ],
     NSAudioCaptureUsageDescription:
       'Include audio playing on this Mac when you explicitly choose Mac audio for a meeting.',
     NSMicrophoneUsageDescription: 'Record a meeting on this Mac when you choose Start recording.',

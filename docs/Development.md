@@ -71,3 +71,13 @@ This compiles whisper.cpp and downloads the multilingual small model. Use **Meet
 - `desktop/` holds Electron, the protocol handlers, clipper and native document reader.
 - `ui/` contains the React and BlockNote interface.
 - `scripts/` builds the app, guide and optional installations.
+
+## Mobile checks
+
+After a build, install the matching Playwright WebKit runtime and use the installed Chrome browser. Run `npm run test:phone` to exercise the bundled mobile UI on a loopback server with synthetic identities and pages. The tests check HEIC, JPEG, PNG and TIFF orientation and metadata removal, WebKit and Chromium, touch navigation, narrow screens, access loss, conflicts, files, projects and tasks. Run `npm test` for permission, input, revision and workspace checks.
+
+For a private integration run, `FOLIO_TEST_MOBILE=1 npm run test:phone` uses the Mac’s Tailscale interface with a synthetic self-peer. `FOLIO_TEST_MOBILE=1 node tests/phone-host.mjs` exercises desktop approval, native QR generation and decoding, rejection of the Mac as an unapproved client, app restart and revocation. It temporarily authorises the first offline phone or tablet on your own account in a disposable profile with a single synthetic page. Use that test only with a suitable device. No test grants access to your actual workspace. For physical acceptance, check a trusted phone over mobile data, including Home Screen launch, a test checkbox, a camera photo and revocation.
+
+## Editable page checks
+
+Run `node tests/page-files.mjs` after building. The optional `FOLIO_OLDER_APP` environment variable points to the executable inside an older Mac bundle for a ZIP compatibility check. The test uses temporary workspaces. `npm run test:phone` checks the phone’s file download, preview, import and independent editing with a photo and subpage.

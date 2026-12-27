@@ -4,13 +4,14 @@ import { today, taskState } from '../core/types'
 import type { workList, inspect, network, meaning } from '../core/focus'
 import { Network, Smartphone, Compass, Search, CheckSquare, ScanEye, ArrowUpRight } from 'lucide-react'
 import './focus.css'
+import { PhoneAccess } from './PhoneAccess'
 
 type Work = ReturnType<typeof workList>[number]
 type Overview = {
   tasks: Work[]
   issues: ReturnType<typeof inspect>
   decisions: { id: string; title: string }[]
-  mobile: Session | null
+  mobile: boolean
 }
 type Session = { url: string; expires: number; count: number }
 const modes = ['Tasks', 'Maintenance', 'Meaning search', 'Connections', 'Design page', 'Mobile']
@@ -31,9 +32,12 @@ function useOverview(active = true) {
           if (alive) fail(e.message)
         })
     void load()
+    const changed = () => void load()
+    window.addEventListener('folio-mobile-change', changed)
     const timer = setInterval(load, 300000)
     return () => {
       alive = false
+      window.removeEventListener('folio-mobile-change', changed)
       clearInterval(timer)
     }
   }, [index.serial, active])
@@ -500,7 +504,10 @@ function Mobile() {
     const check = () => run('mobileState').then(set)
     void check()
     const timer = setInterval(check, 10000)
-    return () => clearInterval(timer)
+    return () => {
+      clearInterval(timer)
+      window.dispatchEvent(new Event('folio-mobile-change'))
+    }
   }, [])
   async function share() {
     try {
@@ -513,6 +520,8 @@ function Mobile() {
   }
   return (
     <>
+      <PhoneAccess />
+      <strong>Temporary reader</strong>
       <p>
         Use Tailscale on both devices. Anyone on your private network with the link can read the selected
         pages’ live text and properties for 15 minutes. Attachments and linked pages stay on the Mac. Closing

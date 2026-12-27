@@ -48,6 +48,10 @@ try {
   await page.getByLabel('Capacity', { exact: true }).fill('6')
   await click('Save sprint')
   await click('Start sprint')
+  await page.getByRole('button', { name: 'Finish sprint', exact: true }).waitFor()
+  // Wait through the 1.4s workspace poll. A local change must not re-mount the planner.
+  await page.waitForTimeout(1700)
+  assert.equal(await page.locator('.planning-dialog').count(), 1)
   await click('Finish sprint')
   await click('Cancel')
   await page.getByText('Workload settings').click()

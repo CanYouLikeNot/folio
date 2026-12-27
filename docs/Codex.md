@@ -1,6 +1,6 @@
 # Use Folio with Codex
 
-After [installing the bridge](Development.md), the local server is registered as **folio** for this Mac user. Its 110 tools and page resources are available to Codex independently of the Folio window. The personal skill is installed at `~/.agents/skills/folio/SKILL.md`.
+After [installing the bridge](Development.md), the local server is registered as **folio** for this Mac user. Its 114 tools and page resources are available to Codex independently of the Folio window. The personal skill is installed at `~/.agents/skills/folio/SKILL.md`.
 
 ## Everyday requests
 
@@ -116,6 +116,7 @@ The resource `folio://workspace` lists top-level pages. `folio://page/{id}` expo
 | Writing skills | `get_enabled_skills`, `download_skill`, `upload_skill`, `convert_page_to_skill`, `update_skill_settings` |
 | Database autofill | `preview_autofill`, `apply_autofill` |
 | On-device AI | `preview_local_context`, `ask_local_ai`, `transcribe_attachment`, `list_chats`, `save_chat` |
+| Editable page files | `preview_page_export`, `export_pages`, `preview_page_import`, `import_pages` |
 | Recovery | `workspace_health`, `backup_workspace`, `export_library` |
 
 ## Reviewing autofill
@@ -152,3 +153,11 @@ For an approved change, use `apply_autofill` with the same database, property an
 Use `extract_attachment_text` on a selected file for paginated text with warnings for OCR or partial results. `ask_local_ai` accepts `page_ids` and `file_ids` together. Its references identify the page or the attachment. Sending this output to Codex puts the returned excerpts or answer in the session.
 
 Files passed through the MCP protocol use IDs and base64 chunks. Multipart uploads belong to a single connection, expire after 20 minutes, and are attached only at completion. The command-line wrapper keeps that connection open. A `backup_workspace` call with `include_files` set to `true` makes a verified folder backup in the private Backups directory.
+
+## Editable page files
+
+Use `preview_page_export` with `page_ids`. Subpages are opt-in. Set `include_subpages` to true for database rows, templates and subpages and `include_files` to false to leave original files out. Review names and sizes using `next_offset`. Call `export_pages` with the same selection and returned `fingerprint` to save a new private file under Exports. Choose `legacy_zip` for an older recipient. Files contain readable content. No message is sent.
+
+Use `preview_page_import` with one `file_id` or a finished multipart `upload_id` before calling `complete_file_upload`. Once the scope is agreed, call `import_pages` with the same reference, the returned fingerprint and optional `parent_id`. The import consumes a pending upload without adding an extra attachment. Existing pages remain untouched. Review the result before repeating an import.
+
+From Terminal, `folio export-pages PAGE_ID --children` returns the local path. Optional flags are `--zip` and `--no-files`. Run `folio inspect-pages FILE` to see the list and fingerprint. Then use `folio import-pages FILE FINGERPRINT` with an optional destination page ID at the end.

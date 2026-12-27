@@ -3,6 +3,7 @@ import Foundation
 import PDFKit
 import Vision
 import ImageIO
+import CoreImage
 
 let data = FileHandle.standardInput.readDataToEndOfFile()
 guard !data.isEmpty && data.count <= 52_428_800 else { exit(2) }
@@ -39,17 +40,29 @@ func readImage(_ image: CGImage) throws -> String {
     return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
 }
 
-func thumbnail(_ data: Data) -> CGImage? {
-    let options = [
-        kCGImageSourceCreateThumbnailFromImageAlways: true,
-        kCGImageSourceCreateThumbnailWithTransform: true,
-        kCGImageSourceThumbnailMaxPixelSize: 3200,
-    ] as CFDictionary
+func thumbnail(_ data: Data, maximum: Int = 3200) -> CGImage? {
     guard let source = CGImageSourceCreateWithData(data as CFData, nil),
           let kind = CGImageSourceGetType(source) as String?,
-          ["public.png", "public.jpeg", "public.heic", "public.heif", "public.tiff", "org.webmproject.webp"].contains(kind)
+          ["public.png", "public.jpeg", "public.heic", "public.heif", "public.tiff", "org.webmproject.webp"].contains(kind),
+          let info = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString:Any],
+          let width = info[kCGImagePropertyPixelWidth] as? Int,
+          let height = info[kCGImagePropertyPixelHeight] as? Int,
+          (1...65535).contains(width), (1...65535).contains(height), width * height <= 150_000_000
     else { return nil }
-    return CGImageSourceCreateThumbnailAtIndex(source, 0, options)
+
+    // ImageIO can omit the EXIF rotation on PNG thumbnails. Apply it explicitly
+    // after downsampling, before writing a fresh image without source metadata.
+    let options = [
+        kCGImageSourceCreateThumbnailFromImageAlways: true,
+        kCGImageSourceCreateThumbnailWithTransform: false,
+        kCGImageSourceThumbnailMaxPixelSize: maximum,
+    ] as CFDictionary
+    guard let thumb = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return nil }
+    let orientation = info[kCGImagePropertyOrientation] as? Int32 ?? 1
+    if orientation == 1 { return thumb }
+    guard (2...8).contains(orientation) else { return nil }
+    let oriented = CIImage(cgImage:thumb).oriented(forExifOrientation:orientation)
+    return CIContext().createCGImage(oriented, from:oriented.extent)
 }
 
 var result = Result()
@@ -79,6 +92,23 @@ case "pdf":
         }
     }
     if result.visited < result.pages { result.truncated = true }
+case "qr":
+    guard data.count < 256,
+          let code = CIFilter(name: "CIQRCodeGenerator", parameters: ["inputMessage":data, "inputCorrectionLevel":"M"])?.outputImage,
+          let png = CIContext().pngRepresentation(of: code.transformed(by: CGAffineTransform(scaleX: 8, y: 8)), format: .RGBA8, colorSpace: CGColorSpaceCreateDeviceRGB())
+    else { exit(5) }
+    FileHandle.standardOutput.write(png)
+    exit(0)
+case "photo", "preview":
+    // Decode pixels and apply orientation, without copying original EXIF or location tags.
+    let limit = CommandLine.arguments[1] == "preview" ? 1440 : 3200
+    guard let image = thumbnail(data, maximum: limit) else { exit(5) }
+    let bytes = NSMutableData()
+    guard let sink = CGImageDestinationCreateWithData(bytes, "public.jpeg" as CFString, 1, nil) else { exit(5) }
+    CGImageDestinationAddImage(sink, image, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
+    guard CGImageDestinationFinalize(sink) else { exit(5) }
+    FileHandle.standardOutput.write(bytes as Data)
+    exit(0)
 case "image":
     guard let image = thumbnail(data), let content = try? readImage(image) else { exit(5) }
     result.recognised = 1

@@ -24,3 +24,4 @@ Backups/
 Speech/
 *.verification.json
 docs/Folio.html
+*.folio

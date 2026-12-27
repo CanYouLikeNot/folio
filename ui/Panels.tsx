@@ -1,3 +1,4 @@
+import { ExportPages, ImportPages } from './PageFiles'
 import { UpdatePanel } from './UpdatePanel'
 import { DateMention } from './DateMentions'
 import { PageProperties } from './Properties'
@@ -866,7 +867,29 @@ function SettingsPanel() {
 function Export({ m }: { m: Overlay }) {
   const { byId, toast, overlay, flush } = useApp(),
     p = byId.get(m.id || '')
-  const [format, choose] = useState(p?.db ? 'csv' : p ? 'md' : 'zip')
+  const [format, choose] = useState(p || m.detail?.pages ? 'folio' : 'zip')
+  const selector = (
+    <FieldLabel label="Format">
+      <select value={format} onChange={(e) => choose(e.target.value)}>
+        <option value="folio">Folio pages · editable copy (.folio)</option>
+        {p && !p.db && <option value="md">Markdown · current page</option>}
+        {p && (
+          <option value="html">
+            {p.db ? 'HTML · all rows and properties' : 'HTML · page and attachments'}
+          </option>
+        )}
+        {p?.db && <option value="csv">CSV · all database rows</option>}
+        {p && (((p.kind === 'event' || p.kind === 'meeting') && !!p.props.Date) || !!p.meeting) && (
+          <option value="ics">iCalendar · current event</option>
+        )}
+        {p && <option value="pdf">PDF · current view</option>}
+        {p && <option value="tree">Offline library · this page and subpages</option>}
+        <option value="library">Offline library · active workspace</option>
+        <option value="zip">Full workspace · ZIP</option>
+      </select>
+    </FieldLabel>
+  )
+  if (format === 'folio') return <ExportPages page={p} selector={selector} />
   const save = async () => {
     await flush()
     overlay(null)
@@ -889,24 +912,7 @@ function Export({ m }: { m: Overlay }) {
         </Btn>
       }
     >
-      <FieldLabel label="Format">
-        <select value={format} onChange={(e) => choose(e.target.value)}>
-          {p && !p.db && <option value="md">Markdown · current page</option>}
-          {p && (
-            <option value="html">
-              {p.db ? 'HTML · all rows and properties' : 'HTML · page and attachments'}
-            </option>
-          )}
-          {p?.db && <option value="csv">CSV · all database rows</option>}
-          {p && (((p.kind === 'event' || p.kind === 'meeting') && !!p.props.Date) || !!p.meeting) && (
-            <option value="ics">iCalendar · current event</option>
-          )}
-          {p && <option value="pdf">PDF · current view</option>}
-          {p && <option value="tree">Offline library · this page and subpages</option>}
-          <option value="library">Offline library · active workspace</option>
-          <option value="zip">Full workspace · ZIP</option>
-        </select>
-      </FieldLabel>
+      {selector}
       <p className="muted">
         {format === 'library' || format === 'tree'
           ? 'Creates a private folder with searchable pages, all database fields and attachments. Open index.html in your browser. Templates, comments, the bin and previous versions are excluded.'
@@ -914,7 +920,7 @@ function Export({ m }: { m: Overlay }) {
             ? 'Includes pages, rows, files, comments, the bin and history. Import this ZIP into Folio to recover a copy.'
             : format === 'html'
               ? 'Self-contained HTML works offline. Attached files are included. Links to other pages open in Folio.'
-              : 'Use a full workspace ZIP to keep all files, property types and page links.'}
+              : 'Choose Folio pages to share an editable copy with another Folio user.'}
       </p>
     </Modal>
   )
@@ -965,6 +971,8 @@ export function Overlays({ m }: { m: Overlay }) {
       return <UpdatePanel />
     case 'settings':
       return <SettingsPanel />
+    case 'importPages':
+      return <ImportPages m={m} key={m.id} />
     case 'export':
       return <Export m={m} />
     case 'newFolder':

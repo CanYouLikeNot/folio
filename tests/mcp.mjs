@@ -1,6 +1,6 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, readFileSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { createHash } from 'node:crypto'
@@ -857,6 +857,39 @@ try {
     },
     true,
   )
+  {
+    const [sample, recipient] = await call('create_pages', {
+      pages: [{ title: 'Transfer', markdown: '- [x] Confirmed' }, { title: 'Read later' }],
+    })
+    const choices = { page_ids: [sample.url], include_subpages: true }
+    const diagram = await call('preview_page_export', choices)
+    assert.equal(diagram.pages, 1)
+    await call('export_pages', { ...choices, include_files: false, fingerprint: diagram.fingerprint }, true)
+    const exported = await call('export_pages', { ...choices, fingerprint: diagram.fingerprint })
+    assert.ok(exported.path.startsWith(root + '/Exports/'))
+    assert.equal(statSync(exported.path).mode & 0o777, 0o600)
+    const bytes = readFileSync(exported.path)
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), exported.sha256)
+    const ref = await call('create_attachment', {
+      name: 'copy.folio',
+      base64: bytes.toString('base64'),
+      id: recipient.id,
+      expected_revision: recipient.rev,
+    })
+    const file = { file_id: ref.file.id }
+    const inspect = await call('preview_page_import', file)
+    assert.equal(inspect.pages, 1)
+    assert.equal(inspect.fingerprint, exported.sha256)
+    await call('import_pages', { ...file, fingerprint: 'a'.repeat(64) }, true)
+    const result = await call('import_pages', {
+      ...file,
+      fingerprint: inspect.fingerprint,
+      parent_id: recipient.id,
+    })
+    assert.notEqual(result.id, sample.id)
+    assert.equal((await call('fetch', { id: result.id, include_blocks: true })).blocks[0].props.checked, true)
+    console.log('Private page export, attachment review and import passed')
+  }
   console.log('MCP stdio round-trip passed')
 } finally {
   await client.close()

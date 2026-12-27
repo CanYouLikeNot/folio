@@ -129,6 +129,21 @@ document.querySelector('button').addEventListener('click',()=>window.print());`
 
 export function writeGuide() {
   const config = JSON.parse(get('package.json'))
+  // Match the section links used in the repository to the offline handbook’s heading IDs.
+  const sections = new Map()
+  for (const [filename, key] of files) {
+    const headings = marked.parse(get(filename), { gfm: true, async: false }).matchAll(/<h2>(.*?)<\/h2>/g)
+    let number = 0
+    for (const [, heading] of headings) {
+      const slug = heading
+        .toLowerCase()
+        .replace(/<[^>]+>/g, '')
+        .replace(/[^a-z0-9 -]/g, '')
+        .trim()
+        .replaceAll(' ', '-')
+      sections.set(key + '#' + slug, key + '-' + ++number)
+    }
+  }
   const toc = [],
     articles = []
   for (const [index, [filename, key, title]] of files.entries()) {
@@ -143,10 +158,12 @@ export function writeGuide() {
         links.push('<a class="minor" href="#' + id + '">' + name + '</a>')
         return '<h2 id="' + id + '">' + name + '</h2>'
       })
-      .replace(/href="([^"]+\.md)"/g, (_, file) => {
+      .replace(/href="([^"#]+\.md)(#[a-z0-9-]+)?"/g, (_, file, section) => {
         const target = files.find(([path]) => resolve(root, path) === resolve(dir, file))
         if (!target) throw Error('Unknown document ' + file)
-        return 'href="#' + target[1] + '"'
+        const anchor = section ? sections.get(target[1] + section) : target[1]
+        if (!anchor) throw Error('Unknown document section ' + file + section)
+        return 'href="#' + anchor + '"'
       })
       .replace(/src="([^"]+\.png)"/g, (_, file) => {
         const path = resolve(dir, file)

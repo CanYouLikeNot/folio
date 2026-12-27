@@ -135,6 +135,7 @@ function App() {
     quote = useRef(''),
     quoteBlock = useRef(''),
     focusTitle = useRef(false)
+  const sprintWrites = useRef(0)
   const pending = useRef<Patch>({}),
     saving = useRef<Promise<void> | null>(null),
     conflict = useRef('')
@@ -237,6 +238,35 @@ function App() {
     })
     await refresh()
     return saved
+  }
+  // A planner save changes the current database revision. Reflect that exact
+  // edit before polling resumes, so an external reload cannot dismiss the dialog.
+  const commitSprint: Context['commitSprint'] = async (id, rev, change, serial) => {
+    sprintWrites.current++
+    try {
+      await flush()
+      const result = await run<Awaited<ReturnType<Context['commitSprint']>>>('editSprint', {
+        id,
+        rev,
+        change,
+        serial,
+      })
+      const p = live.current
+      if (p?.id === id && p.rev === rev && p.db && !saving.current && !Object.keys(pending.current).length) {
+        const saved = await run<Page>('get', { id })
+        if (
+          saved.rev === result.rev &&
+          live.current === p &&
+          !saving.current &&
+          !Object.keys(pending.current).length
+        )
+          reflect(saved)
+      }
+      await refresh()
+      return result
+    } finally {
+      sprintWrites.current--
+    }
   }
   const go = async (id: string, nextTabs: Tab[], next: number) => {
     await flush()
@@ -503,7 +533,7 @@ function App() {
       case 'newEvent':
       case 'newMeeting':
         await flush()
-        overlay({ type: name, id: key })
+        overlay({ type: name, id: key, detail: name === 'export' ? { pages: true } : undefined })
         break
       case 'guide':
         return nav('guide')
@@ -580,10 +610,13 @@ function App() {
           } else toast('Page restored')
         }
         break
+      case 'finderImport':
       case 'import': {
         await flush()
-        const result = await run('import')
-        if (result) {
+        const result = await run(name)
+        if (result?.preview) {
+          overlay({ type: 'importPages', id: result.ticket, detail: result })
+        } else if (result) {
           await refresh()
           if (result.id) await nav(result.id)
           toast('Imported ' + result.count + ' pages and ' + result.files + ' files')
@@ -655,6 +688,10 @@ function App() {
           toast(message(e))
         }
       }
+      const file = await run('finderImport').catch((e) => {
+        toast(message(e))
+      })
+      if (file?.preview) overlay({ type: 'importPages', id: file.ticket, detail: file })
     })().catch((e) => setFatal(message(e)))
     let busy = false
     let day = today()
@@ -669,9 +706,14 @@ function App() {
           const p = live.current
           if (p && !saving.current && !Object.keys(pending.current).length) {
             const remote = idx.current.pages.find((r) => r.id === p.id)
-            if (remote && remote.rev !== p.rev) {
+            if (remote && remote.rev !== p.rev && !sprintWrites.current) {
               const next = await run<Page>('get', { id: p.id })
-              if (live.current === p && !saving.current && !Object.keys(pending.current).length) {
+              if (
+                live.current === p &&
+                !sprintWrites.current &&
+                !saving.current &&
+                !Object.keys(pending.current).length
+              ) {
                 if (next.trashed) await action.current('home')
                 else {
                   reflect(next)
@@ -759,6 +801,7 @@ function App() {
     peek,
     prefs,
     refresh,
+    commitSprint,
     create,
     update,
     draft,

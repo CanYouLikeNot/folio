@@ -1,7 +1,7 @@
 /** Test only. Use a disposable Codex home with a single local MCP server.
  * A marker is checked across the transport before allowing any write calls.
  */
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
 import { tmpdir, homedir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -139,6 +139,30 @@ export async function sampleWrites(call, sandbox, self) {
   } finally {
     live.close()
   }
+  const selection = { page_ids: [p.id], include_subpages: false }
+  const preview = await call('preview_page_export', selection)
+  assert.equal(preview.pages, 1)
+  const exported = await call('export_pages', { ...selection, fingerprint: preview.fingerprint })
+  assert.ok(exported.path.startsWith(join(sandbox.home, 'Workspace', 'Exports') + '/'))
+  const inbox = await call('fetch', { id: dest.id })
+  const attached = await call('create_attachment', {
+    id: dest.id,
+    expected_revision: inbox.rev,
+    name: 'Checklist.folio',
+    base64: readFileSync(exported.path).toString('base64'),
+  })
+  const pageFile = { file_id: attached.file.id }
+  const review = await call('preview_page_import', pageFile)
+  assert.equal(review.fingerprint, exported.sha256)
+  const request = { ...pageFile, fingerprint: review.fingerprint }
+  await assert.rejects(call('import_pages', { ...request, parent_id: dest.id }), /unlocked page/)
+  const imported = await call('import_pages', { ...request, parent_id: note.id })
+  assert.notEqual(imported.id, p.id)
+  const importedPage = await call('fetch', { id: imported.id, include_blocks: true })
+  assert.ok(importedPage.markdown.includes('Check the inventory'))
+  assert.ok(importedPage.blocks.some((b) => b.type === 'checkListItem'))
+  assert.equal((await call('workspace_health')).badFiles.length, 0)
+  console.log('Codex reviewed and transferred an editable page into a separate destination.')
   console.log(
     'Codex wrote and re-read synthetic pages, meeting records, a date, a linked event and nested files, then restored a folder. Isolated SQLite check passed.',
   )
