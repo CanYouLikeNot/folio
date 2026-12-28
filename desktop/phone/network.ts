@@ -4,8 +4,15 @@ import { promisify } from 'node:util'
 
 export const port = 47193
 export type Device = { id: string; name: string; ip: string; online: boolean }
-export type Network = { host: string; dns?: string; mac: string; owner: number; devices: Device[] }
-export type Grant = Omit<Network, 'devices'> & { device: Device }
+export type Network = {
+  host: string
+  dns?: string
+  mac: string
+  owner: number
+  devices: Device[]
+  httpsReady?: boolean
+}
+export type Grant = Omit<Network, 'devices' | 'httpsReady'> & { device: Device; secure?: boolean }
 type NodeInfo = {
   DNSName?: string
   ID: string
@@ -23,6 +30,7 @@ function ipOf(node: NodeInfo) {
 export function parseNetwork(status: {
   BackendState: string
   CurrentTailnet?: { MagicDNSEnabled?: boolean }
+  CertDomains?: string[]
   Self: NodeInfo
   Peer?: Record<string, NodeInfo>
 }): Network {
@@ -63,6 +71,7 @@ export function parseNetwork(status: {
   return {
     host,
     dns,
+    httpsReady: !!dns && !!status.CertDomains?.includes(dns),
     mac: me.ID,
     owner: me.UserID,
     devices: devices.sort((a, b) => Number(b.online) - Number(a.online) || a.name.localeCompare(b.name)),
@@ -87,8 +96,10 @@ export function authorised(net: Network, grant: Grant, remote: string) {
     net.host === grant.host &&
     net.mac === grant.mac &&
     net.owner === grant.owner &&
+    (!grant.secure || (!!grant.dns && net.dns === grant.dns && !!net.httpsReady)) &&
     remote === grant.device.ip &&
     net.devices.some((d) => d.id === grant.device.id && d.ip === remote)
   )
 }
-export const phoneUrl = (grant: Grant) => 'http://' + (grant.dns || grant.host) + ':' + port + '/'
+export const phoneUrl = (grant: Grant) =>
+  (grant.secure ? 'https://' : 'http://') + (grant.dns || grant.host) + ':' + port + '/'

@@ -257,3 +257,11 @@
   margin-bottom: 5px;
   background: var(--paper);
 }
+.phone-sharing {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.phone-sharing p {
+  margin: 5px 0 10px;
+}

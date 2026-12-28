@@ -686,8 +686,7 @@ th {
   font-size: 14px;
 }
 .transfer-pick,
-.transfer-links,
-.transfer-links a,
+.transfer-ready a,
 .transfer-heading {
   display: flex;
   align-items: center;
@@ -701,12 +700,29 @@ th {
 .transfer-heading h1 {
   margin: 0;
 }
-.transfer-links a {
+.transfer-ready {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 14px;
+}
+.transfer-ready p {
+  font-size: 14px;
+  margin: 0 0 4px;
+  color: var(--muted);
+}
+.transfer-ready a {
+  justify-content: center;
   padding: 10px 15px;
   min-height: 44px;
   border-radius: 12px;
   text-decoration: none;
   font-weight: 600;
+}
+.transfer-ready .transfer-alternative {
+  font-size: 14px;
 }
 .transfer-pick {
   position: relative;

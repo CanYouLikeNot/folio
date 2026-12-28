@@ -43,21 +43,29 @@ export class PhoneHost {
     this.busy = true
     const g = this.grant
     try {
-      if (!authorised(await network(), g, g.device.ip))
+      const net = await network()
+      if (g.secure && (!net.httpsReady || net.dns !== g.dns))
+        throw Error('Check MagicDNS and HTTPS certificates in Tailscale or turn off direct sharing.')
+      if (!authorised(net, g, g.device.ip))
         throw Error('Device unavailable. Check Tailscale or revoke access and choose your phone again.')
       if (this.closed || this.grant !== g) return
       const proc = startHelper(this.db)
       this.child = proc
-      this.message = 'Starting…'
-      const timeout = setTimeout(() => {
-        if (this.child === proc) proc.kill()
-      }, 10000)
+      this.message = g.secure ? 'Starting HTTPS with Tailscale…' : 'Starting…'
+      const timeout = setTimeout(
+        () => {
+          if (this.child === proc) proc.kill()
+        },
+        g.secure ? 75000 : 10000,
+      )
       const stopped = () => {
         clearTimeout(timeout)
         if (this.child !== proc) return
         this.child = undefined
         this.ready = false
-        this.message = 'Waiting for Tailscale, Node 26 and the mobile port. Retrying automatically.'
+        this.message = g.secure
+          ? 'Waiting for Tailscale HTTPS. Check the certificate and mobile port or turn off direct sharing. Retrying automatically.'
+          : 'Waiting for Tailscale, Node 26 and the mobile port. Retrying automatically.'
       }
       proc.once('error', stopped)
       proc.once('exit', stopped)
@@ -81,12 +89,16 @@ export class PhoneHost {
     }
   }
   async status() {
+    let httpsReady = false
     let devices: Device[] = [],
       message = this.message
     try {
       const net = await network()
       devices = net.devices
-      if (this.grant && !authorised(net, this.grant, this.grant.device.ip))
+      httpsReady = !!net.httpsReady && !!net.dns
+      if (this.grant?.secure && (!httpsReady || net.dns !== this.grant.dns))
+        message = 'Check MagicDNS and HTTPS certificates in Tailscale or turn off direct sharing.'
+      else if (this.grant && !authorised(net, this.grant, this.grant.device.ip))
         message = 'This device or account has changed. Revoke access and select it again.'
     } catch (e) {
       message = (e as Error).message
@@ -96,8 +108,10 @@ export class PhoneHost {
       message,
       qr: this.qr,
       allowed: this.grant?.device,
+      secure: !!this.grant?.secure,
+      httpsReady,
       url: this.grant && phoneUrl(this.grant),
-      fallback: this.grant?.dns && phoneUrl({ ...this.grant, dns: undefined }),
+      fallback: !this.grant?.secure && this.grant?.dns && phoneUrl({ ...this.grant, dns: undefined }),
       running: this.running && !message,
     }
   }
@@ -108,20 +122,51 @@ export class PhoneHost {
       const { host, dns, mac, owner, devices } = await network()
       const device = devices.find((d) => d.id === id && d.ip === ip)
       if (!device || this.closed) throw Error('Refresh devices and choose your phone again.')
-      const grant = { host, dns, mac, owner, device }
-      const temp = this.path + '.' + crypto.randomUUID()
-      writeFileSync(temp, JSON.stringify(grant), { mode: 0o600, flag: 'wx' })
-      try {
-        renameSync(temp, this.path)
-      } catch (e) {
-        unlinkSync(temp)
-        throw e
-      }
-      this.grant = grant
+      this.save({ host, dns, mac, owner, device })
     } finally {
       this.busy = false
     }
     this.resume()
+    return this.status()
+  }
+  private save(grant: Grant) {
+    const temp = this.path + '.' + crypto.randomUUID()
+    writeFileSync(temp, JSON.stringify(grant), { mode: 0o600, flag: 'wx' })
+    try {
+      renameSync(temp, this.path)
+    } catch (e) {
+      unlinkSync(temp)
+      throw e
+    }
+    this.grant = grant
+  }
+  async sharing(enabled: boolean, deviceId: string) {
+    const g = this.grant
+    if (!g || this.busy || this.closed || g.device.id !== deviceId || typeof enabled !== 'boolean')
+      throw Error('Refresh Mobile and check the selected device.')
+    if (enabled === !!g.secure) return this.status()
+    this.busy = true
+    try {
+      const net = await network()
+      if (this.closed || this.grant !== g || !authorised(net, { ...g, secure: false }, g.device.ip))
+        throw Error('Check the phone and account in Tailscale.')
+      if (enabled && (!net.httpsReady || !net.dns))
+        throw Error('Enable MagicDNS and HTTPS certificates in Tailscale first.')
+      this.save({ ...g, dns: net.dns, secure: enabled })
+      const prior = this.child
+      this.stop()
+      if (prior && prior.exitCode === null && prior.signalCode === null)
+        await new Promise<void>((resolve) => {
+          const timeout = setTimeout(resolve, 2000)
+          prior.once('exit', () => {
+            clearTimeout(timeout)
+            resolve()
+          })
+        })
+    } finally {
+      this.busy = false
+    }
+    if (this.grant && !this.closed) this.resume()
     return this.status()
   }
   private stop() {

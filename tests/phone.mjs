@@ -216,18 +216,100 @@ async function run(browserType) {
     await p.getByText('2 pages · 1 file').waitFor()
     await widths()
     await snap('transfer')
+    // Exercise the web share boundary without sending data to another application.
+    await p.evaluate(() => {
+      window.testShare = { mode: 'ok', calls: [] }
+      Object.defineProperty(navigator, 'canShare', {
+        configurable: true,
+        value: ({ files }) => {
+          const { mode } = window.testShare
+          if (mode === 'throws') throw Error('Unavailable')
+          if (mode === 'zip') return files[0].type === 'application/zip'
+          return mode !== 'unavailable'
+        },
+      })
+      Object.defineProperty(navigator, 'share', {
+        configurable: true,
+        value: async (data) => {
+          const { mode, calls } = window.testShare
+          if (mode === 'cancel') throw new DOMException('Cancelled', 'AbortError')
+          if (mode === 'error') throw new DOMException('No permission', 'NotAllowedError')
+          const [file] = data.files
+          calls.push({
+            keys: Object.keys(data),
+            count: data.files.length,
+            active: navigator.userActivation?.isActive,
+            name: file.name,
+            type: file.type,
+            bytes: Array.from(new Uint8Array(await file.arrayBuffer())),
+          })
+        },
+      })
+    })
+    const mode = (value) =>
+      p.evaluate((v) => {
+        window.testShare.mode = v
+      }, value)
+    const share = button('Save or share')
     await click('Create file')
+    await share.waitFor()
+    await widths()
+    await snap('direct-share')
+    await mode('cancel')
+    await share.tap()
+    await p.getByRole('link', { name: 'Download .folio' }).waitFor()
+    assert.equal(await p.getByRole('alert').count(), 0)
+    await mode('error')
+    await share.tap()
+    await p.getByRole('alert').filter({ hasText: 'Couldn’t open' }).waitFor()
+    await mode('ok')
+    await share.tap()
+    await p.waitForFunction(() => window.testShare.calls.length === 1)
+    assert.equal(await p.getByRole('alert').count(), 0)
     const downloadPromise = p.waitForEvent('download')
     await p.getByRole('link', { name: 'Download .folio' }).click()
     const download = await downloadPromise
     assert.equal(download.suggestedFilename(), 'Desktop version.folio')
     const bundle = join(root, 'Transfer.folio')
     await download.saveAs(bundle)
+    const first = await p.evaluate(() => window.testShare.calls[0])
+    assert.deepEqual(first.keys, ['files'])
+    assert.equal(first.count, 1)
+    assert.equal(first.name, 'Desktop version.folio')
+    assert.equal(first.type, 'application/octet-stream')
+    assert.notEqual(first.active, false)
+    assert.deepEqual(Buffer.from(first.bytes), readFileSync(bundle))
+    await mode('zip')
+    await label('Include files').uncheck()
+    await p.getByText('2 pages · 0 files').waitFor()
+    assert.equal(await share.count(), 0)
+    await click('Create file')
+    await p.getByText('This browser shares the same pages', { exact: false }).waitFor()
+    await share.tap()
+    await p.waitForFunction(() => window.testShare.calls.length === 2)
+    const zipShare = await p.evaluate(() => window.testShare.calls[1])
+    assert.equal(zipShare.name, 'Desktop version.folio.zip')
+    assert.equal(zipShare.type, 'application/zip')
+    assert.equal(Buffer.from(zipShare.bytes).readUInt32LE(), 0x04034b50)
+    await mode('throws')
+    await label('Include files').check()
+    await p.getByText('2 pages · 1 file').waitFor()
+    await click('Create file')
+    await p.getByRole('link', { name: 'Download .folio' }).waitFor()
+    assert.equal(await share.count(), 0)
+    await mode('unavailable')
     await label('Save as ZIP for older Folio versions').check()
     await click('Create file')
     const zipPromise = p.waitForEvent('download')
     await p.getByRole('link', { name: 'Download ZIP' }).click()
     const zipDownload = await zipPromise
+    assert.equal(await share.count(), 0)
+    await p.evaluate(() => {
+      delete navigator.canShare
+      delete navigator.share
+      delete window.testShare
+    })
+    console.log(name, 'share gesture, file bytes, cancel, retry, ZIP and unavailable API fallbacks passed')
     assert.equal(zipDownload.suggestedFilename(), 'Desktop version.folio.zip')
     const compatible = join(root, 'Transfer.folio.zip')
     await zipDownload.saveAs(compatible)

@@ -12,22 +12,25 @@
 
 **Private phone access** · Choose **Home → Mobile** to approve one personal phone or tablet on Tailscale. Browse and edit pages, tick tasks, add photos and exchange page files while the Mac is awake with Folio running. It needs Node 26 and Tailscale on the Mac. Access starts off. Any app on a fully approved device can read and edit the workspace. A separate temporary reader is available. [Set up mobile access](docs/Features.md#use-folio-on-your-phone)
 
+**Direct sharing on iPhone** · In Folio 1.21.1, choose **Home → Mobile → Enable direct sharing** on the Mac. Reopen Folio on the phone. On a page, tap **Share → Export → Create file → Save or share**. Choose **Save to Files**, AirDrop or another app. [Setup and fallback options](docs/Features.md#transfer-pages-on-a-phone).
+
 **Updating from 1.17 or later** · Choose **Folio → Check for Updates…** or find it under **Settings**. Folio contacts GitHub on request, checks the release signature and offers a compatible patch or the full app. Choose **Install and restart** when ready. Folio saves open pages and keeps the previous app for recovery.
 
 ## Choose your download
 
 | Installed version | Apple silicon Mac download |
 | --- | --- |
-| New user, custom build or other version | [Full Folio 1.21.0 app](https://github.com/crabclawai-coder/folio/releases/download/v1.21.0/Folio-1.21.0-mac-arm64.zip) |
-| Official 1.19.0 | [1.19 → 1.21 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.21.0/Folio-Patch-1.19.0-to-1.21.0-mac-arm64.zip) |
-| Official 1.18.0 | [1.18 → 1.21 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.21.0/Folio-Patch-1.18.0-to-1.21.0-mac-arm64.zip) |
-| Official 1.17.0 | [1.17 → 1.21 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.21.0/Folio-Patch-1.17.0-to-1.21.0-mac-arm64.zip) |
-| Official 1.16.0 | [1.16 → 1.21 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.21.0/Folio-Patch-1.16.0-to-1.21.0-mac-arm64.zip) |
-| Official 1.14.0 | [1.14 → 1.21 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.21.0/Folio-Patch-1.14.0-to-1.21.0-mac-arm64.zip) |
+| New user, custom build or other version | [Full Folio 1.21.1 app](https://github.com/crabclawai-coder/folio/releases/download/v1.21.1/Folio-1.21.1-mac-arm64.zip) |
+| Official 1.21.0 | [1.21.0 → 1.21.1 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.21.1/Folio-Patch-1.21.0-to-1.21.1-mac-arm64.zip) |
+| Official 1.19.0 | [1.19 → 1.21.1 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.21.1/Folio-Patch-1.19.0-to-1.21.1-mac-arm64.zip) |
+| Official 1.18.0 | [1.18 → 1.21.1 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.21.1/Folio-Patch-1.18.0-to-1.21.1-mac-arm64.zip) |
+| Official 1.17.0 | [1.17 → 1.21.1 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.21.1/Folio-Patch-1.17.0-to-1.21.1-mac-arm64.zip) |
+| Official 1.16.0 | [1.16 → 1.21.1 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.21.1/Folio-Patch-1.16.0-to-1.21.1-mac-arm64.zip) |
+| Official 1.14.0 | [1.14 → 1.21.1 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.21.1/Folio-Patch-1.14.0-to-1.21.1-mac-arm64.zip) |
 
 ### Applying a patch manually
 
-1. Quit Folio with **⌘Q**. Allow 700 MB of free space. Unzip the matching patch and open **Update Folio to 1.21.0**.
+1. Quit Folio with **⌘Q**. Allow 700 MB of free space. Unzip the matching patch and open **Update Folio to 1.21.1**.
 2. Check the location, click **Update Folio**, then **Show in Finder**.
 3. Copy the new **Folio** app with **⌘C**, open **Drag Folio here**, press **⌘V** and choose **Replace**. Reopen Folio from Applications.
 

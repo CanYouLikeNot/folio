@@ -1,4 +1,4 @@
-import { createServer, type IncomingMessage } from 'node:http'
+import { createServer, type IncomingMessage, type RequestListener } from 'node:http'
 import { constants } from 'node:fs'
 import { open } from 'node:fs/promises'
 import { createHash, randomUUID } from 'node:crypto'
@@ -6,6 +6,7 @@ import { z } from 'zod'
 import type { Workspace } from '../../core/store'
 import { addPhoto, change, details, find, home, PhoneError, tasks, upload, visible } from './pages'
 import { authorised, network, port, type Grant } from './network'
+import { secureListener, type Certificate } from './secure'
 import { previewExport, exportPages, previewImport, importPages, phoneLimit } from '../../core/pagePackage'
 import { render } from './media'
 
@@ -42,8 +43,10 @@ async function attachment(db: Workspace, page: string, id: string) {
     await fd.close()
   }
 }
-export function phoneServer(db: Workspace, grant: Grant, assets: Assets, check = network) {
-  const hosts = [grant.host, grant.dns].filter(Boolean).map((s) => s + ':' + port)
+export function phoneServer(db: Workspace, grant: Grant, assets: Assets, check = network, tls?: Certificate) {
+  if (!!grant.secure !== !!tls) throw Error('Mobile transport mismatch.')
+  const hosts = (tls ? [grant.dns] : [grant.host, grant.dns]).filter(Boolean).map((s) => s + ':' + port)
+  const protocol = tls ? 'https://' : 'http://'
   let uploads = 0,
     downloads = 0
   let incoming: { ticket: string; fingerprint: string; bytes: Buffer } | undefined
@@ -54,7 +57,7 @@ export function phoneServer(db: Workspace, grant: Grant, assets: Assets, check =
   }
   // Bound the number of simultaneous image decoders and file buffers.
   const waiting: (() => void)[] = []
-  const server = createServer({ headersTimeout: 12000, requestTimeout: 90000 }, async (req, res) => {
+  const handle: RequestListener = async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('Referrer-Policy', 'no-referrer')
     res.setHeader('X-Content-Type-Options', 'nosniff')
@@ -81,7 +84,7 @@ export function phoneServer(db: Workspace, grant: Grant, assets: Assets, check =
         req.socket.localAddress !== grant.host ||
         !host ||
         !hosts.includes(host) ||
-        (origin && origin !== 'http://' + host) ||
+        (origin && origin !== protocol + host) ||
         (req.headers['sec-fetch-site'] &&
           !['same-origin', 'none'].includes(String(req.headers['sec-fetch-site'])))
       )
@@ -121,7 +124,7 @@ export function phoneServer(db: Workspace, grant: Grant, assets: Assets, check =
       }
       if (
         req.method !== 'POST' ||
-        origin !== 'http://' + host ||
+        origin !== protocol + host ||
         req.headers['x-folio'] !== 'workspace' ||
         req.headers['content-encoding']
       )
@@ -250,7 +253,10 @@ export function phoneServer(db: Workspace, grant: Grant, assets: Assets, check =
         return json({ error: 'Invalid request.' }, 400)
       json({ error: 'Unable to complete this action. Check the page and Tailscale on your Mac.' }, 503)
     }
-  })
+  }
+  const server = tls
+    ? secureListener(grant, handle, async () => authorised(await check(), grant, grant.device.ip), tls)
+    : createServer({ headersTimeout: 12000, requestTimeout: 90000 }, handle)
   server.once('close', discard)
   server.maxConnections = 20
   return server

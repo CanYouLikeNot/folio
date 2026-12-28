@@ -514,6 +514,8 @@ async function run(win: BrowserWindow, op: string, a: any) {
       return phone?.status()
     case 'allowPhone':
       return phone?.allow(a.id, a.ip)
+    case 'phoneSharing':
+      return phone?.sharing(a.enabled, a.id)
     case 'revokePhone':
       return phone?.revoke()
     case 'startMobile':

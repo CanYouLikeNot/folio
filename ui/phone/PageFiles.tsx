@@ -5,6 +5,83 @@ import type { PackagePreview } from '../../core/pagePackage'
 import { PackageSummary, PackageNote } from '../PackageSummary'
 import { request } from './editor'
 
+// A Folio file is already a ZIP. Some browsers accept only the ZIP extension.
+function shareable(file: File) {
+  try {
+    if (typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') return
+    if (navigator.canShare({ files: [file] })) return file
+    if (file.name.endsWith('.folio')) {
+      const zip = new File([file], file.name + '.zip', { type: 'application/zip' })
+      if (navigator.canShare({ files: [zip] })) return zip
+    }
+  } catch {
+    // A restricted browser may throw even during the capability check.
+  }
+}
+
+function ReadyFile({
+  file,
+  sharing,
+  work,
+}: {
+  file: File
+  sharing: boolean
+  work: (pending: boolean) => void
+}) {
+  const [url, link] = useState('')
+  const [error, fail] = useState('')
+  const [native, setNative] = useState<File>()
+  useEffect(() => {
+    const u = URL.createObjectURL(file)
+    link(u)
+    setNative(shareable(file))
+    fail('')
+    return () => URL.revokeObjectURL(u)
+  }, [file])
+  async function share() {
+    if (!native || sharing) return
+    work(true)
+    fail('')
+    try {
+      // This call needs to be made directly from the tap, after the export has finished.
+      await navigator.share({ files: [native] })
+    } catch (e) {
+      if ((e as Error)?.name !== 'AbortError')
+        fail('Couldn’t open the share sheet. Try again, or download the file below.')
+    } finally {
+      work(false)
+    }
+  }
+  return (
+    <div className="transfer-ready">
+      <strong dir="auto">{(native || file).name}</strong>
+      {native ? (
+        <>
+          <p>
+            {native !== file && 'This browser shares the same pages as a ZIP. '}
+            Choose <b>Save to Files</b> or pick an app in the share sheet.
+          </p>
+          <button className="primary" disabled={sharing} onClick={share}>
+            <Share /> Save or share
+          </button>
+        </>
+      ) : (
+        <p>
+          {!window.isSecureContext &&
+            'For direct sharing, open Mobile on your Mac and choose Enable direct sharing. '}
+          If a preview opens on iPhone, tap <b>Open in… → Save to Files</b>.
+        </p>
+      )}
+      {error && <div role="alert">{error}</div>}
+      {url && !sharing && (
+        <a className={native ? 'transfer-alternative' : 'primary'} href={url} download={file.name}>
+          <Download /> Download {file.name.endsWith('.zip') ? 'ZIP' : '.folio'}
+        </a>
+      )}
+    </div>
+  )
+}
+
 export function PageFiles({ page, disabled }: { page?: PhonePage; disabled?: boolean }) {
   const [open, set] = useState(false)
   return (
@@ -37,8 +114,9 @@ function Sheet({ page, close }: { page?: PhonePage; close: () => void }) {
     [error, fail] = useState(''),
     [name, label] = useState('')
   const [legacy, compatibility] = useState(false)
-  const [file, ready] = useState<File>(),
-    [url, link] = useState('')
+  const [file, ready] = useState<File>()
+  const [sharing, setSharing] = useState(false)
+  const generation = useRef(0)
   const ticket = useRef('')
   const canPlace = !!page && !page.locked && !page.folder && page.kind !== 'database'
   const [inside, place] = useState(canPlace)
@@ -54,15 +132,6 @@ function Sheet({ page, close }: { page?: PhonePage; close: () => void }) {
       discard()
     }
   }, [])
-  useEffect(() => {
-    if (!file) {
-      link('')
-      return
-    }
-    const u = URL.createObjectURL(file)
-    link(u)
-    return () => URL.revokeObjectURL(u)
-  }, [file])
   const options = { id: page?.id, rev: page?.rev, children, files }
   useEffect(() => {
     if (incoming) return
@@ -79,17 +148,20 @@ function Sheet({ page, close }: { page?: PhonePage; close: () => void }) {
       })
     return () => {
       current = false
+      generation.current++
     }
   }, [incoming, page?.id, page?.rev, children, files])
   async function create() {
     if (!preview || !page || busy) return
+    const started = generation.current
     work(true)
     fail('')
     try {
       const blob = await request<Blob>('export', { ...options, fingerprint: preview.fingerprint })
+      if (generation.current !== started) return
       const title = Array.from(
         page.title
-          .replace(/[\\/:*?"<>|\x00-\x1f]/g, '-')
+          .replace(/[\\/:*?"<>|\x00-\x1f\u202a-\u202e\u2066-\u2069]/g, '-')
           .trim()
           .replace(/^\.+/, ''),
       )
@@ -152,12 +224,12 @@ function Sheet({ page, close }: { page?: PhonePage; close: () => void }) {
       aria-label="Folio pages"
       onCancel={(e) => {
         e.preventDefault()
-        if (!busy) close()
+        if (!busy && !sharing) close()
       }}
     >
       <header>
         <strong>Folio pages</strong>
-        <button aria-label="Close" disabled={busy} onClick={close}>
+        <button aria-label="Close" disabled={busy || sharing} onClick={close}>
           <X />
         </button>
       </header>
@@ -166,7 +238,7 @@ function Sheet({ page, close }: { page?: PhonePage; close: () => void }) {
           {['Export', 'Import'].map((name, i) => (
             <button
               key={name}
-              disabled={busy}
+              disabled={busy || sharing}
               aria-pressed={incoming === !!i}
               onClick={() => {
                 if (incoming === !!i) return
@@ -208,7 +280,7 @@ function Sheet({ page, close }: { page?: PhonePage; close: () => void }) {
             <label>
               <input
                 type="checkbox"
-                disabled={busy}
+                disabled={busy || sharing}
                 checked={children}
                 onChange={(e) => sub(e.target.checked)}
               />
@@ -217,7 +289,7 @@ function Sheet({ page, close }: { page?: PhonePage; close: () => void }) {
             <label>
               <input
                 type="checkbox"
-                disabled={busy}
+                disabled={busy || sharing}
                 checked={files}
                 onChange={(e) => include(e.target.checked)}
               />
@@ -226,7 +298,7 @@ function Sheet({ page, close }: { page?: PhonePage; close: () => void }) {
             <label>
               <input
                 type="checkbox"
-                disabled={busy}
+                disabled={busy || sharing}
                 checked={legacy}
                 onChange={(e) => {
                   ready(undefined)
@@ -239,7 +311,7 @@ function Sheet({ page, close }: { page?: PhonePage; close: () => void }) {
         </>
       )}
       {error && <div role="alert">{error}</div>}
-      {preview && <PackageSummary open preview={preview} />}
+      {preview && <PackageSummary key={file ? 'ready' : 'preview'} open={!file} preview={preview} />}
       {incoming ? (
         <>
           {preview && (
@@ -270,28 +342,12 @@ function Sheet({ page, close }: { page?: PhonePage; close: () => void }) {
       ) : (
         preview && (
           <>
-            <PackageNote preview={preview} />
-            {children && preview.items.some((p) => p.kind === 'database') && (
+            {!file && <PackageNote preview={preview} />}
+            {!file && children && preview.items.some((p) => p.kind === 'database') && (
               <p>Use the Mac to include database templates.</p>
             )}
-            {file && url ? (
-              <div className="transfer-links">
-                <a className="primary" href={url} download={file.name}>
-                  <Download /> Download {legacy ? 'ZIP' : '.folio'}
-                </a>
-                {navigator.canShare?.({ files: [file] }) && (
-                  <button
-                    className="secondary"
-                    onClick={() =>
-                      navigator.share({ files: [file] }).catch((e) => {
-                        if (e.name !== 'AbortError') fail('Download the file and share it from Files.')
-                      })
-                    }
-                  >
-                    <Share /> Share
-                  </button>
-                )}
-              </div>
+            {file ? (
+              <ReadyFile file={file} sharing={sharing} work={setSharing} />
             ) : (
               <button className="primary" disabled={busy} onClick={create}>
                 Create file

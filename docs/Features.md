@@ -18,9 +18,15 @@ The recipient gets editable blocks, checklists, page art, tables, database field
 
 **Privacy** · Private workspace settings, device permissions, comments, history, Bin items, reminders, automation rules, AI skill settings, action recipes and recurring schedules stay behind. A file contains current selected content, including text that you typed into a page. Never use **Full workspace ZIP** to share selected pages. That format is for private recovery and includes history, the Bin and settings.
 
-### Transfer pages on a phone
+## Transfer pages on a phone
 
-On a trusted phone, open a page and tap the share icon. Review **Export**, choose **Create file**, then **Download .folio**. Use the system share option when offered, or share the downloaded file from Files. To receive a file, choose **Pages → Import**, select the file and tap **Import copies** after checking the preview. To import below an existing page, open that page, tap the share icon and select **Import**. Select **Save as ZIP for older Folio versions** to send a compatibility ZIP. Use the Mac to select several independent pages or include database templates.
+**Set up direct sharing once.** On the Mac, open **Home → Mobile**. After approving your phone, choose **Enable direct sharing**. This requires MagicDNS and HTTPS certificates in Tailscale. [Tailscale explains the certificate setting](https://tailscale.com/docs/how-to/set-up-https-certificates). The certificate puts the Mac’s DNS name in a public log. Workspace content stays private. Only the approved device can use the service. Close and reopen Folio on the phone, or scan the new QR code.
+
+1. Open the page on the phone, tap its share icon and choose **Export**. Check **Include subpages and rows** and **Include files** if you want the linked pages and attachments. Review the preview before sharing.
+2. Tap **Create file → Save or share**. Choose **Save to Files**, pick a folder and tap **Save**. To send a copy, choose AirDrop or an app in the same share sheet. Check the recipient first. Anyone with the file can read it.
+3. To receive a copy, choose **Pages → Import → Choose file**. To place it under an existing page, start on that page and choose **Share → Import**. Select the file in Files and review the destination and contents before tapping **Import copies**.
+
+**If the share sheet is unavailable**, use **Download .folio**. A question mark in the iPhone preview means you can use **Open in… → Save to Files**. For an older Folio or a browser that only shares ZIP files, use the intact **.folio.zip** file. Use the Mac for independent selections and database templates.
 
 Share up to 5,000 pages and 5,000 attachments in a file. The Mac limit is 256 MB, including up to 24 MB of page data. The phone limit is 32 MB. Choose a smaller branch or leave out attachments if necessary.
 
@@ -317,6 +323,6 @@ For everyday use, grant your own phone or tablet access once. The Mac stores the
 
 **Limits** · The phone needs a live connection. It keeps no offline editing queue. Refresh shows the latest saved version. If someone edits the page on the Mac while you write, copy your draft before cancelling, refresh and review the latest text. Locked pages stay read-only. Manage the Bin, templates, database designs, rules, complex properties, layout and page actions on the Mac. An existing database rule can also run when you create a row or change a property from your phone.
 
-**Connection help** · The service uses HTTP inside the encrypted Tailscale connection, bound to the Mac’s Tailscale IPv4 address on port 47193. Keep the private network connected. If private DNS is disabled, use **Address not opening?** to find the numeric address. If access rules restrict your network, ask the administrator to allow only the approved phone to reach this Mac on TCP 47193. Check the Mac firewall too. Never forward the port or use a public tunnel. Revoke and reselect the phone if you reinstall Tailscale or change accounts.
+**Connection help** · Both modes use the same private Tailscale address and TCP port 47193. Direct sharing uses HTTPS. Old HTTP shortcuts lead to the HTTPS home page. If you turn off direct sharing, reopen the HTTP address from **Mobile**. In download mode, the phone uses HTTP inside the encrypted Tailscale connection. **Address not opening?** shows the numeric fallback in that mode. Keep both devices connected. If necessary, allow only the approved phone to reach the Mac on that port. Never forward it or use a public tunnel. Revoke and reselect the phone if you reinstall Tailscale or change accounts.
 
 **Temporary reader** · To show a few documents for 15 minutes without granting editing access, select up to 50 pages under **Temporary reader**. Copy the entire link privately. Anyone on your Tailscale network with that link can read the selected pages’ text and properties. Downloads and editing are disabled. **Stop sharing** ends this separate session.

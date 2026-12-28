@@ -16,7 +16,12 @@ export function PhoneAccess() {
     try {
       if (op !== 'phoneStatus') work(true)
       if (op === 'allowPhone') await flush()
-      const data = await run(op, { id: selected?.id, ip: selected?.ip })
+      const data = await run(
+        op,
+        op === 'phoneSharing'
+          ? { id: state?.allowed?.id, enabled: !state?.secure }
+          : { id: selected?.id, ip: selected?.ip },
+      )
       if (current !== request.current) return
       set(data)
       if (op !== 'phoneStatus') choose('')
@@ -89,6 +94,26 @@ export function PhoneAccess() {
               </div>
             </>
           )}
+          <div className="phone-sharing">
+            <strong>Save and share files · {state.secure ? 'HTTPS enabled' : 'Download only'}</strong>
+            {state.secure ? (
+              <p>
+                Reopen Folio on the phone. After creating a file, choose <b>Save or share</b> to open the
+                system share sheet. Older shortcuts use the same port.
+              </p>
+            ) : (
+              <p>
+                To use the phone’s share sheet, enable HTTPS. Tailscale obtains a certificate for this Mac.
+                The certificate lists the Mac’s DNS name in a public log. Access stays limited to your
+                approved device.
+                {!state.httpsReady &&
+                  ' First enable MagicDNS and HTTPS certificates in Tailscale, then refresh.'}
+              </p>
+            )}
+            <Btn disabled={busy || (!state.secure && !state.httpsReady)} onClick={() => load('phoneSharing')}>
+              {state.secure ? 'Turn off direct sharing' : 'Enable direct sharing'}
+            </Btn>
+          </div>
           <p>
             Keep Folio open and the Mac awake. Revoking stops new requests. Already opened pages and downloads
             may remain on the device.
