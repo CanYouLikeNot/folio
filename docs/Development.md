@@ -10,7 +10,7 @@ xcode-select --install
 
 ```sh
 brew install node python@3.12
-git clone https://github.com/crabclawai-coder/folio.git
+git clone https://github.com/CanYouLikeNot/folio.git
 cd folio
 npm ci
 npm run check

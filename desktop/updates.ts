@@ -9,7 +9,7 @@ import { key } from './release-key.json'
 const raw: typeof fs = process.versions.electron ? require('original-fs') : fs
 const io = raw.promises
 const exec = promisify(execFile)
-const repo = 'https://github.com/crabclawai-coder/folio/releases/'
+const repo = 'https://github.com/CanYouLikeNot/folio/releases/'
 const maxSize = 300 * 1024 * 1024
 const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
 export type Asset = { name: string; size: number; sha256: string }

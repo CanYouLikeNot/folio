@@ -152,7 +152,7 @@ export function UpdatePanel() {
       </p>
       <Btn
         icon={ArrowUpRight}
-        onClick={() => run('external', { href: 'https://github.com/crabclawai-coder/folio/releases/latest' })}
+        onClick={() => run('external', { href: 'https://github.com/CanYouLikeNot/folio/releases/latest' })}
       >
         Release notes and manual downloads
       </Btn>

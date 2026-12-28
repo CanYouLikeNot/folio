@@ -1,5 +1,5 @@
 Folio is independent software licensed under GNU GPL version 3. See LICENSE.
-Corresponding source: https://github.com/crabclawai-coder/folio
+Corresponding source: https://github.com/CanYouLikeNot/folio
 
 Folio bundles BlockNote (including the GPLv3 multi-column extension), Electron,
 React, Mantine, Lucide, KaTeX and other open-source components. Their original

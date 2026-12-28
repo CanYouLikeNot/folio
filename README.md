@@ -4,7 +4,7 @@
 
 **A local-first Notion alternative for Apple silicon Macs.** Write notes, organise projects, search attachments and ask questions about your work. Your workspace lives in SQLite and ordinary files on your Mac. There’s no Folio account, subscription or hosted block quota.
 
-[Download Folio for Mac](https://github.com/crabclawai-coder/folio/releases/latest) · [Build from source](docs/Development.md) · [Import a Notion export](docs/Verification.md) · [Connect Codex](docs/Codex.md)
+[Download Folio for Mac](https://github.com/CanYouLikeNot/folio/releases/latest) · [Build from source](docs/Development.md) · [Import a Notion export](docs/Verification.md) · [Connect Codex](docs/Codex.md)
 
 ![A fictional launch plan in the Folio editor](docs/images/editor.png)
 
@@ -20,13 +20,13 @@
 
 | Installed version | Apple silicon Mac download |
 | --- | --- |
-| New user, custom build or other version | [Full Folio 1.21.1 app](https://github.com/crabclawai-coder/folio/releases/download/v1.21.1/Folio-1.21.1-mac-arm64.zip) |
-| Official 1.21.0 | [1.21.0 → 1.21.1 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.21.1/Folio-Patch-1.21.0-to-1.21.1-mac-arm64.zip) |
-| Official 1.19.0 | [1.19 → 1.21.1 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.21.1/Folio-Patch-1.19.0-to-1.21.1-mac-arm64.zip) |
-| Official 1.18.0 | [1.18 → 1.21.1 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.21.1/Folio-Patch-1.18.0-to-1.21.1-mac-arm64.zip) |
-| Official 1.17.0 | [1.17 → 1.21.1 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.21.1/Folio-Patch-1.17.0-to-1.21.1-mac-arm64.zip) |
-| Official 1.16.0 | [1.16 → 1.21.1 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.21.1/Folio-Patch-1.16.0-to-1.21.1-mac-arm64.zip) |
-| Official 1.14.0 | [1.14 → 1.21.1 patch](https://github.com/crabclawai-coder/folio/releases/download/v1.21.1/Folio-Patch-1.14.0-to-1.21.1-mac-arm64.zip) |
+| New user, custom build or other version | [Full Folio 1.21.1 app](https://github.com/CanYouLikeNot/folio/releases/download/v1.21.1/Folio-1.21.1-mac-arm64.zip) |
+| Official 1.21.0 | [1.21.0 → 1.21.1 patch](https://github.com/CanYouLikeNot/folio/releases/download/v1.21.1/Folio-Patch-1.21.0-to-1.21.1-mac-arm64.zip) |
+| Official 1.19.0 | [1.19 → 1.21.1 patch](https://github.com/CanYouLikeNot/folio/releases/download/v1.21.1/Folio-Patch-1.19.0-to-1.21.1-mac-arm64.zip) |
+| Official 1.18.0 | [1.18 → 1.21.1 patch](https://github.com/CanYouLikeNot/folio/releases/download/v1.21.1/Folio-Patch-1.18.0-to-1.21.1-mac-arm64.zip) |
+| Official 1.17.0 | [1.17 → 1.21.1 patch](https://github.com/CanYouLikeNot/folio/releases/download/v1.21.1/Folio-Patch-1.17.0-to-1.21.1-mac-arm64.zip) |
+| Official 1.16.0 | [1.16 → 1.21.1 patch](https://github.com/CanYouLikeNot/folio/releases/download/v1.21.1/Folio-Patch-1.16.0-to-1.21.1-mac-arm64.zip) |
+| Official 1.14.0 | [1.14 → 1.21.1 patch](https://github.com/CanYouLikeNot/folio/releases/download/v1.21.1/Folio-Patch-1.14.0-to-1.21.1-mac-arm64.zip) |
 
 ### Applying a patch manually
 
