@@ -173,7 +173,7 @@ function spans(b: Block) {
 function fileId(url?: string) {
   return url && isLocalFile(url) ? new URL(url).pathname.split('/')[1] : undefined
 }
-function content(b: Block): PhoneBlock {
+export function phoneBlock(b: Block): PhoneBlock {
   const props = b.props || {}
   const runs = spans(b)?.map(({ run, link }) => ({
     text: run.text,
@@ -203,7 +203,7 @@ function content(b: Block): PhoneBlock {
     caption: props.caption,
     name: props.name,
     page: ['pageLink', 'linkedDatabase', 'syncedPage'].includes(b.type) ? props.page : undefined,
-    children: (b.children || []).map(content),
+    children: (b.children || []).map(phoneBlock),
   }
 }
 export type PhoneBlock = {
@@ -280,14 +280,16 @@ export function details(db: Workspace, id: string) {
       .children(id)
       .filter((c) => !c.template)
       .map(item),
-    blocks: p.blocks.map(content),
+    blocks: p.blocks.map(phoneBlock),
     files: db.attachments(id).map(({ id, name, type, size }) => ({ id, name, type, size })),
   }
 }
 export type PhonePage = ReturnType<typeof details>
 export type PhoneItem = ReturnType<typeof item>
 export type PhoneTask = ReturnType<typeof tasks>[number]
-export type PhoneHome = ReturnType<typeof home>
+export type PhoneHome = ReturnType<typeof home> & {
+  reader?: { token: string; count: number; expires: number }
+}
 
 // Accept only narrow commands. Never accept page patches, raw block trees or tool names.
 export function change(db: Workspace, input: unknown): Page {

@@ -5,14 +5,14 @@
 ### Send a copy from your Mac
 
 1. Open a page, file folder, database or row. Choose **••• → Export…** or press **⌘ ⇧ E**. Choose **Folio pages**.
-2. Search for any additional pages you want to share. Include both ends of a link or relation to keep it working. Folio never follows a link to add another page automatically.
+2. Search for any additional pages you want to share. Click a result or use ↑ and ↓, then press Return. Press Escape to clear your search. Include both ends of a link or relation to keep it working. Folio never follows a link to add another page automatically.
 3. Choose **Include subpages and rows** for the whole branch. A database includes all selected rows, even ones hidden by view filters, as well as hidden properties and row templates. For an empty database structure, clear the box. A row shared without its database becomes an ordinary page with its properties.
 4. Check **Include files** for original attachments, pictures and custom art. Clear it to omit the bytes. File names and captions can remain as text. Expand the totals to review page titles and file names. Check the content itself for personal information, including hidden fields, code, file metadata and web links.
 5. Choose **Export** and a new file name. Send the resulting `.folio` file through a service you trust. If the recipient uses an older Folio, choose **Save as ZIP for older Folio versions** instead. Leave that ZIP intact. Earlier versions can import it using **Import** and may group it under a restored workspace.
 
 ### Receive a copy
 
-Double-click the `.folio` file on a Mac with Folio 1.21 or choose **Import** in the sidebar. Check the contents. Leave **Workspace** selected or search for an unlocked destination page and select it. Choose **Import copies**. The first new page opens. Importing again creates another set of copies, even if the titles match.
+Double-click the `.folio` file on a Mac with Folio 1.21 or later, or choose **Import** in the sidebar. Check the contents. Leave **Workspace** selected or search for an unlocked destination page and select it. Choose **Import copies**. The first new page opens. Importing again creates another set of copies, even if the titles match.
 
 The recipient gets editable blocks, checklists, page art, tables, database fields and saved views. Internal links connect the new copies. Links to omitted pages lose their targets. Included files are checked for corruption, but you should only open files from a source you trust. Changes remain independent. The file is unencrypted and anyone who has it can read it.
 
@@ -20,13 +20,17 @@ The recipient gets editable blocks, checklists, page art, tables, database field
 
 ## Transfer pages on a phone
 
-**Set up direct sharing once.** On the Mac, open **Home → Mobile**. After approving your phone, choose **Enable direct sharing**. This requires MagicDNS and HTTPS certificates in Tailscale. [Tailscale explains the certificate setting](https://tailscale.com/docs/how-to/set-up-https-certificates). The certificate puts the Mac’s DNS name in a public log. Workspace content stays private. Only the approved device can use the service. Close and reopen Folio on the phone, or scan the new QR code.
+**One workspace or two?** When you edit on your connected phone the change appears on your Mac. Export a file for someone else, to keep a snapshot or to make an independent copy. Importing a file twice creates two copies.
 
-1. Open the page on the phone, tap its share icon and choose **Export**. Check **Include subpages and rows** and **Include files** if you want the linked pages and attachments. Review the preview before sharing.
+**Set up direct sharing once.** On the Mac, open **Home → Mobile → My phone**. After approving your phone, choose **Enable direct sharing**. This requires MagicDNS and HTTPS certificates in Tailscale. [Tailscale explains the certificate setting](https://tailscale.com/docs/how-to/set-up-https-certificates). The certificate puts the Mac’s DNS name in a public log. Workspace content stays private. Only the approved device can use the service. Scan the new QR code and check that the address begins with **https://** before adding a Home Screen shortcut.
+
+1. Open the page on the phone, tap its share icon and choose **Export**. Check **Include subpages and rows** and **Include files** to include child pages and attachments. Check the totals. For more than ten items, filter the list by name to check what you’re sending. Filtering only changes the preview.
 2. Tap **Create file → Save or share**. Choose **Save to Files**, pick a folder and tap **Save**. To send a copy, choose AirDrop or an app in the same share sheet. Check the recipient first. Anyone with the file can read it.
 3. To receive a copy, choose **Pages → Import → Choose file**. To place it under an existing page, start on that page and choose **Share → Import**. Select the file in Files and review the destination and contents before tapping **Import copies**.
 
-**If the share sheet is unavailable**, use **Download .folio**. A question mark in the iPhone preview means you can use **Open in… → Save to Files**. For an older Folio or a browser that only shares ZIP files, use the intact **.folio.zip** file. Use the Mac for independent selections and database templates.
+**Finding an AirDrop transfer.** On a Mac, look in Downloads. On iPhone, check **Files → Recents** before sending a second copy. If iOS saves the file automatically, the location below its name may be iCloud Drive. To keep a file on the phone, choose **On My iPhone** when saving. Open an intact compatibility ZIP from Folio’s file picker so Files doesn’t unpack it.
+
+**If the share sheet is unavailable**, choose **Download .folio** or **Download ZIP**. A question mark in the iPhone preview means you can use **Open in… → Save to Files**. For an older Folio or a browser that only shares ZIP files, use the intact **.folio.zip** file. Use the Mac for independent selections and database templates.
 
 Share up to 5,000 pages and 5,000 attachments in a file. The Mac limit is 256 MB, including up to 24 MB of page data. The phone limit is 32 MB. Choose a smaller branch or leave out attachments if necessary.
 
@@ -312,9 +316,9 @@ Open Home for the new tools. Counts refresh when edits are saved and every five 
 For everyday use, grant your own phone or tablet access once. The Mac stores the workspace and serves the mobile interface while Folio is running. Access starts off and resumes on launch only after you enable it. No public site, cloud copy or Folio login is needed.
 
 1. Keep the Mac awake with Folio open. Install the Tailscale Mac app in Applications and sign in. Connect Tailscale on the phone with the same account. The Mac needs Node 26 in a standard Homebrew location.
-2. On the Mac, choose **Home → Mobile** in Daily focus. Match the phone’s Tailscale address (starts with 100.) in **Choose your device**, especially if several devices have the same name. Use **Refresh devices** if necessary.
+2. On the Mac, choose **Home → Mobile → My phone** in Daily focus. Match the phone’s Tailscale address (starts with 100.) in **Choose your device**, especially if several devices have the same name. Use **Refresh devices** if necessary.
 3. Choose **Allow full access** only on a trusted personal device. **Any app on the approved device** can read and edit your active workspace through this service. One phone or tablet can be authorised at a time.
-4. Scan the QR code with the phone camera or open the displayed address. In Safari on iPhone, tap **Share → Add to Home Screen**, turn on **Open as Web App** if offered and tap **Add**. In Android Chrome, use **Add to Home screen**. The shortcut needs Tailscale each time you use it.
+4. For **Save or share**, follow the direct sharing steps above first. Scan the new QR code or open the **https://** address. For downloads alone, use the original code. In Safari on iPhone, tap **Share → Add to Home Screen**, turn on **Open as Web App** if offered and tap **Add**. In Android Chrome, use **Add to Home screen**. The shortcut needs Tailscale each time you use it.
 5. Choose **Revoke phone access** on the Mac to close the connection and forget the device. Do this before giving a phone away. Previously displayed text, screenshots and downloaded files can remain on the phone. Closing the panel leaves access on. Quitting Folio stops the service.
 
 **Everyday use** · Home shows favourites and recent edits. Browse **Pages**, open a database to browse its rows, or **Search** titles, properties and content. **Tasks** includes page checklists and database tasks. Tick items in place or open a row to change its status. Tap **+** for a new top-level note, **Page** for a child or **Row** inside a database. Use **Edit** to rename a page or change text. A separate field for each styled passage preserves links and formatting. Add a checklist with one item per line. New changes use the same revision history as the desktop app.
@@ -325,4 +329,8 @@ For everyday use, grant your own phone or tablet access once. The Mac stores the
 
 **Connection help** · Both modes use the same private Tailscale address and TCP port 47193. Direct sharing uses HTTPS. Old HTTP shortcuts lead to the HTTPS home page. If you turn off direct sharing, reopen the HTTP address from **Mobile**. In download mode, the phone uses HTTP inside the encrypted Tailscale connection. **Address not opening?** shows the numeric fallback in that mode. Keep both devices connected. If necessary, allow only the approved phone to reach the Mac on that port. Never forward it or use a public tunnel. Revoke and reselect the phone if you reinstall Tailscale or change accounts.
 
-**Temporary reader** · To show a few documents for 15 minutes without granting editing access, select up to 50 pages under **Temporary reader**. Copy the entire link privately. Anyone on your Tailscale network with that link can read the selected pages’ text and properties. Downloads and editing are disabled. **Stop sharing** ends this separate session.
+**Temporary reader** · To show a few documents for 15 minutes, choose **Home → Mobile → Temporary reader**. Select up to 50 documents, choose **Start private reader** and check the **Shared pages** list. Readers see the selected pages’ current text and properties, with no editing controls or attachment downloads.
+
+- **To check the selection yourself**, open Home on your approved phone, tap Refresh and choose **Preview shared pages**. Tap **Folio** to return to your workspace. The preview uses the same connection as your approved phone. It leaves your existing editing permission in place.
+- **To share with a reader**, choose **Copy link** on the Mac and send the complete link privately. Anyone with the link who can reach that temporary port on your private Tailscale network can read the selection. A network that allows only the regular phone port can block the guest link. Keep network restrictions in place. You can send a PDF for offline reading instead.
+- **Stop sharing** ends both views. New requests stop working immediately. Text someone has already read or copied cannot be recalled.

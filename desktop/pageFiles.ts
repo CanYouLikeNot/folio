@@ -9,6 +9,7 @@ import {
   readPackageFile,
   type PackageOptions,
 } from '../core/pagePackage'
+import { pageFilename } from '../core/pageFilename'
 import type { Workspace } from '../core/store'
 
 // The renderer receives a one-use reference to the selected file, never a path
@@ -38,18 +39,9 @@ export async function savePageFile(
 ) {
   const title = args.selection.ids.length === 1 ? db.get(args.selection.ids[0]).title : 'Folio pages'
   const extension = args.legacy ? 'folio.zip' : 'folio'
-  const name =
-    Array.from(
-      title
-        .replace(/[\\/:*?"<>|\x00-\x1f]/g, '-')
-        .trim()
-        .replace(/^\.+/, ''),
-    )
-      .slice(0, 55)
-      .join('') || 'Untitled'
   const result = await dialog.showSaveDialog(win, {
     title: 'Export editable Folio pages',
-    defaultPath: name + '.' + extension,
+    defaultPath: pageFilename(title, args.legacy),
     filters: [
       {
         name: args.legacy ? 'Folio pages for older versions' : 'Folio pages',

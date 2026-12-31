@@ -2,8 +2,25 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Workspace } from '../core/store'
+import type { ReaderSelection } from './readerSession'
 let child: ChildProcess | undefined
-let state: { expires: number; count: number; url: string } | undefined
+let state: (ReaderSelection & { count: number; url: string }) | undefined
+const followers = new Set<() => void>()
+function publish(next?: typeof state) {
+  state = next
+  for (const update of followers) update()
+}
+// The already authorised phone can preview the same selection even if its
+// network only permits the regular phone port. The guest URL stays on the Mac.
+export function followReader(proc: ReturnType<typeof startHelper>) {
+  const update = () => {
+    const preview: ReaderSelection | null = state ? { ids: state.ids, expires: state.expires } : null
+    if (proc.stdin.writable) proc.stdin.write(JSON.stringify({ preview }) + '\n')
+  }
+  update()
+  followers.add(update)
+  proc.once('close', () => followers.delete(update))
+}
 export function mobileState() {
   return state ?? null
 }
@@ -11,7 +28,7 @@ export function stopMobile() {
   const proc = child
   if (!proc) return
   child = undefined
-  state = undefined
+  publish()
   proc.stdin?.end()
   proc.kill('SIGTERM')
 }
@@ -34,7 +51,7 @@ export async function mobile(db: Workspace, ids: string[]) {
       clearTimeout(timeout)
       if (child === proc) {
         child = undefined
-        state = undefined
+        publish()
       }
       reject(Error('Start Tailscale on the Mac, check Node 26 and try again.'))
     }
@@ -49,7 +66,8 @@ export async function mobile(db: Workspace, ids: string[]) {
         const session = JSON.parse(line)
         if (!session.url || session.count !== new Set(ids).size) throw Error()
         clearTimeout(timeout)
-        state = session
+        // Keep the selection in the Mac process so the owner can review a running session.
+        publish({ ...session, ids: [...new Set(selection)] })
         resolve(state)
       } catch {
         stopMobile()

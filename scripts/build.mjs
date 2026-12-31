@@ -75,11 +75,20 @@ for (const scene of [
 ])
   add('/' + scene + '.svg', 'image/svg+xml', 'dist/assets/' + scene + '.svg')
 writeFileSync('build/phone-assets.json', JSON.stringify(phone))
+const reader = readFileSync('ui/phone/reader.html', 'utf8').replace(
+  '<!-- folio-logo -->',
+  readFileSync('assets/logo.svg', 'utf8'),
+)
+writeFileSync('build/reader.html', reader)
 await Promise.all([
   build({
     ...shared,
     platform: 'node',
-    define: { 'import.meta.dirname': '__dirname', FOLIO_PHONE_ASSETS: JSON.stringify(phone) },
+    define: {
+      'import.meta.dirname': '__dirname',
+      FOLIO_PHONE_ASSETS: JSON.stringify(phone),
+      FOLIO_READER_HTML: JSON.stringify(reader),
+    },
     format: 'cjs',
     target: 'node22',
     entryPoints: {

@@ -37,7 +37,7 @@ try {
     if (m.type() === 'error') errors.push(m.text().slice(0, 100))
   })
   await page.goto(pathToFileURL(resolve(process.argv[2] || 'docs/Folio.html')).href)
-  assert.equal(await page.locator('article').count(), 7)
+  assert.equal(await page.locator('article').count(), 8)
   assert.ok(
     await page.evaluate(() =>
       Array.from(document.links)
@@ -45,13 +45,19 @@ try {
         .every((a) => !!document.querySelector(a.hash)),
     ),
   )
-  assert.equal(await page.locator('img').count(), 4)
+  assert.equal(await page.locator('img').count(), 5)
   assert.ok(
     await page.evaluate(() =>
       Array.from(document.images).every((img) => img.complete && img.naturalWidth > 0),
     ),
   )
   if (process.env.FOLIO_PREVIEW) await page.screenshot({ path: 'build/guide-preview.png' })
+  await page.getByRole('link', { name: 'Follow the iPhone walkthrough' }).click()
+  await page.waitForURL(/#iphone$/)
+  const walkthrough = page.locator('article:has(#iphone)')
+  assert.equal(await walkthrough.locator('tbody tr').count(), 13)
+  assert.equal(await walkthrough.locator('tbody tr').last().locator('td').first().textContent(), '1:34')
+  assert.ok((await walkthrough.locator('img').getAttribute('src')).startsWith('data:image/png;base64,'))
   const search = page.getByLabel('Search guide')
   await search.fill('dependent')
   assert.ok((await page.locator('#matches a').count()) > 0)
@@ -63,6 +69,14 @@ try {
   await page.waitForURL(/#migration$/)
   for (const width of [360, 770, 1024, 1450]) {
     await page.setViewportSize({ width, height: 749 })
+    assert.ok(
+      await walkthrough
+        .locator('.scroll')
+        .evaluateAll(
+          (tables) => tables.length === 3 && tables.every((table) => table.scrollWidth <= table.clientWidth),
+        ),
+      'Check iPhone chapter tables at ' + width,
+    )
     assert.ok(
       await page.evaluate(() => document.body.scrollWidth <= window.innerWidth),
       'Check width ' + width,

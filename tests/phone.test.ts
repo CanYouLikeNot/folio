@@ -1,4 +1,5 @@
 import { test } from 'node:test'
+import { get } from 'node:http'
 import assert from 'node:assert/strict'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -8,6 +9,7 @@ import { block } from '../core/blocks'
 import { newDatabase } from '../core/types'
 import { authorised, parseNetwork, phoneUrl } from '../desktop/phone/network'
 import { phoneServer } from '../desktop/phone/server'
+import { ReaderSession, readerLifetime } from '../desktop/readerSession'
 import { home, addPhoto, change, details, find, tasks } from '../desktop/phone/pages'
 
 function fixture(t: { after: (cb: () => void) => void }) {
@@ -181,16 +183,53 @@ test('No Bin or template access. Photo tags and attachments stay with the intend
     assert.ok(!home(db).recent.some((row) => row.id === id))
   }
 })
+const readerShell = '<style>body{margin:0}</style><script>void 0</script>'
+test('Reader sessions rotate keys, cap the selection and never extend its original expiry', (t) => {
+  const now = Date.now()
+  const clock = t.mock.method(Date, 'now', () => now)
+  const guest = new ReaderSession(readerShell)
+  const preview = new ReaderSession(readerShell)
+  const valid = { ids: ['page', 'page'], expires: now + readerLifetime }
+  guest.set(valid)
+  preview.set(valid)
+  const key = preview.info()!.token
+  assert.equal(preview.info()?.count, 1)
+  assert.notEqual(key, guest.info()?.token)
+  for (const invalid of [
+    { ...valid, ids: [] },
+    { ...valid, ids: Array(51).fill('page') },
+    { ...valid, ids: ['../folder'] },
+    { ...valid, expires: valid.expires + 1 },
+    { ...valid, expires: now },
+    null,
+  ]) {
+    preview.set(invalid)
+    assert.equal(preview.info(), undefined)
+    preview.set(valid)
+    assert.notEqual(preview.info()?.token, key)
+  }
+  clock.mock.mockImplementation(() => valid.expires)
+  assert.equal(guest.info(), undefined)
+  assert.equal(preview.info(), undefined)
+})
 test('Private HTTP requires a trusted device, exact host and same-origin commands. It only downloads referenced files', async (t) => {
   const db = fixture(t)
   const file = db.addFile('note.html', 'text/html', Buffer.from('<h1>Download only</h1>'))
   const page = db.create({ title: 'Private', blocks: [block('file', undefined, { url: fileUrl(file) })] })
   const other = db.create({ title: 'Other' })
-  const host = '127.0.0.1'
+  const host = process.env.FOLIO_TEST_IPV6 === '1' ? '::1' : '127.0.0.1'
   const device = { id: 'phone', name: 'Test', ip: host, online: true }
-  const grant = { host, mac: 'test-mac', owner: 1, device }
+  const grant = { host, dns: host === '::1' ? '[::1]' : undefined, mac: 'test-mac', owner: 1, device }
   let allow = true
-  const server = phoneServer(db, grant, {}, async () => ({ ...grant, devices: allow ? [device] : [] }))
+  const reader = new ReaderSession(readerShell)
+  const server = phoneServer(
+    db,
+    grant,
+    {},
+    async () => ({ ...grant, devices: allow ? [device] : [] }),
+    undefined,
+    reader,
+  )
   t.after(() => {
     server.close()
     server.closeAllConnections()
@@ -199,14 +238,54 @@ test('Private HTTP requires a trusted device, exact host and same-origin command
     server.once('error', no).listen(Number(new URL(phoneUrl(grant)).port), host, yes),
   )
   const base = phoneUrl(grant)
-  const wrongHost = await fetch(base.replace('127.0.0.1', 'localhost'))
-  assert.equal(wrongHost.status, 403)
+  // Change only the Host header. Do not resolve localhost to a different loopback listener.
+  const wrongHost = await new Promise<number | undefined>((resolve, reject) => {
+    get(base, { headers: { Host: 'localhost:' + new URL(base).port } }, (res) => {
+      res.resume()
+      resolve(res.statusCode)
+    }).on('error', reject)
+  })
+  assert.equal(wrongHost, 403)
   const headers = { 'X-Folio': 'workspace', 'Content-Type': 'application/json', Origin: new URL(base).origin }
   const post = (url: string, body: unknown, h: Record<string, string> = headers) =>
     fetch(base + 'api/' + url, { method: 'POST', headers: h, body: JSON.stringify(body) })
   const action = { op: 'title', id: page.id, rev: 1, title: 'New' }
   assert.equal((await fetch(base + 'api/home')).status, 403)
   assert.equal((await post('home', {})).status, 200)
+  const document = db.create({
+    title: 'Reading copy',
+    markdown: '- [x] Read this\n\n[Visible label](https://example.org/private-destination)',
+  })
+  reader.set({ ids: [document.id], expires: Date.now() + 60000 })
+  const key = reader.info()!.token
+  const read = (id: string, token = key) =>
+    fetch(base + 'preview/read/' + id, {
+      headers: { Authorization: 'Bearer ' + token },
+    })
+  const shell = await fetch(base + 'preview/')
+  assert.equal(shell.status, 200)
+  assert.ok(shell.headers.get('content-security-policy')?.includes("script-src 'sha256-"))
+  assert.equal(shell.headers.get('cache-control'), 'no-store')
+  assert.equal(await shell.text(), readerShell)
+  assert.equal((await read('', 'expired')).status, 404)
+  assert.equal((await read(other.id)).status, 404)
+  assert.equal((await read(document.id)).status, 404)
+  const response = await read('1')
+  assert.equal(response.status, 200)
+  const text = await response.text()
+  assert.ok(
+    text.includes('Visible label') && !text.includes('private-destination') && !text.includes(document.id),
+  )
+  const selection = (await (await read('')).json()) as { pages: { id: string }[] }
+  assert.deepEqual(
+    selection.pages.map((p) => p.id),
+    ['1'],
+  )
+  db.trash(document.id)
+  assert.equal((await read('1')).status, 404)
+  assert.deepEqual(((await (await read('')).json()) as any).pages, [])
+  reader.set(null)
+  assert.equal((await read('')).status, 404)
   assert.equal((await post('change', action, { ...headers, Origin: 'https://example.org' })).status, 403)
   assert.equal((await post('change', action, { Origin: headers.Origin })).status, 403)
   assert.equal((await post('change', action, { ...headers, 'Content-Type': 'text/plain' })).status, 403)

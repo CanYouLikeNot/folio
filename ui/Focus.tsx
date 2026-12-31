@@ -4,7 +4,7 @@ import { today, taskState } from '../core/types'
 import type { workList, inspect, network, meaning } from '../core/focus'
 import { Network, Smartphone, Compass, Search, CheckSquare, ScanEye, ArrowUpRight } from 'lucide-react'
 import './focus.css'
-import { PhoneAccess } from './PhoneAccess'
+import { Mobile } from './PhoneAccess'
 
 type Work = ReturnType<typeof workList>[number]
 type Overview = {
@@ -13,7 +13,6 @@ type Overview = {
   decisions: { id: string; title: string }[]
   mobile: boolean
 }
-type Session = { url: string; expires: number; count: number }
 const modes = ['Tasks', 'Maintenance', 'Meaning search', 'Connections', 'Design page', 'Mobile']
 const icons = [CheckSquare, ScanEye, Search, Network, Compass, Smartphone]
 function useOverview(active = true) {
@@ -491,87 +490,6 @@ function Designer({ id }: { id: string }) {
           </div>
         </>
       )}
-    </>
-  )
-}
-function Mobile() {
-  const { pages, flush } = useApp()
-  const [session, set] = useState<Session | null>(),
-    [chosen, choose] = useState<string[]>([]),
-    [q, query] = useState(''),
-    [error, fail] = useState('')
-  useEffect(() => {
-    const check = () => run('mobileState').then(set)
-    void check()
-    const timer = setInterval(check, 10000)
-    return () => {
-      clearInterval(timer)
-      window.dispatchEvent(new Event('folio-mobile-change'))
-    }
-  }, [])
-  async function share() {
-    try {
-      await flush()
-      fail('')
-      set(await run(session ? 'stopMobile' : 'startMobile', { ids: chosen }))
-    } catch (e) {
-      fail(String(e))
-    }
-  }
-  return (
-    <>
-      <PhoneAccess />
-      <strong>Temporary reader</strong>
-      <p>
-        Use Tailscale on both devices. Anyone on your private network with the link can read the selected
-        pages’ live text and properties for 15 minutes. Attachments and linked pages stay on the Mac. Closing
-        this panel keeps the session running.
-      </p>
-      {session ? (
-        <>
-          <p>
-            Sharing {session.count} pages until {new Date(session.expires).toLocaleTimeString()}. Copy the
-            entire link to your phone. Stopping blocks new requests. Already displayed text can remain
-            visible.
-          </p>
-          <input className="reader-link" readOnly value={session.url} onFocus={(e) => e.target.select()} />
-        </>
-      ) : (
-        <>
-          <div className="focus-bar">
-            <input value={q} onChange={(e) => query(e.target.value)} placeholder="Find pages…" />
-            <span>{chosen.length} of 50 selected</span>
-          </div>
-          <div className="share-pages">
-            {pages
-              .filter(
-                (p) => !p.template && !p.db && !p.folder && p.title.toLowerCase().includes(q.toLowerCase()),
-              )
-              .slice(0, 100)
-              .map((p) => (
-                <label key={p.id}>
-                  <input
-                    type="checkbox"
-                    checked={chosen.includes(p.id)}
-                    disabled={chosen.length >= 50 && !chosen.includes(p.id)}
-                    onChange={() =>
-                      choose(chosen.includes(p.id) ? chosen.filter((k) => k !== p.id) : [...chosen, p.id])
-                    }
-                  />
-                  {p.title || 'Untitled'} · {pages.find((v) => v.id === p.parent)?.title || 'Workspace'}
-                </label>
-              ))}
-          </div>
-        </>
-      )}
-      <Btn
-        className="primary"
-        disabled={session === undefined || (!session && !chosen.length)}
-        onClick={share}
-      >
-        {session ? 'Stop sharing' : 'Start private reader'}
-      </Btn>
-      {error && <p>{error}</p>}
     </>
   )
 }

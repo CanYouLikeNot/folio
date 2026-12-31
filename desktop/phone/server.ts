@@ -9,6 +9,7 @@ import { authorised, network, port, type Grant } from './network'
 import { secureListener, type Certificate } from './secure'
 import { previewExport, exportPages, previewImport, importPages, phoneLimit } from '../../core/pagePackage'
 import { render } from './media'
+import type { ReaderSession } from '../readerSession'
 
 export type Assets = Record<string, [contentType: string, base64: string]>
 const key = z.string().regex(/^[\w-]{1,120}$/)
@@ -43,7 +44,14 @@ async function attachment(db: Workspace, page: string, id: string) {
     await fd.close()
   }
 }
-export function phoneServer(db: Workspace, grant: Grant, assets: Assets, check = network, tls?: Certificate) {
+export function phoneServer(
+  db: Workspace,
+  grant: Grant,
+  assets: Assets,
+  check = network,
+  tls?: Certificate,
+  preview?: ReaderSession,
+) {
   if (!!grant.secure !== !!tls) throw Error('Mobile transport mismatch.')
   const hosts = (tls ? [grant.dns] : [grant.host, grant.dns]).filter(Boolean).map((s) => s + ':' + port)
   const protocol = tls ? 'https://' : 'http://'
@@ -92,6 +100,10 @@ export function phoneServer(db: Workspace, grant: Grant, assets: Assets, check =
       const allowed = async () => !res.destroyed && authorised(await check(), grant, ip)
       if (!(await allowed())) return deny()
       if (req.method === 'GET') {
+        if (preview && url.startsWith('/preview/')) {
+          preview.serve(db, req, res, url.slice('/preview'.length))
+          return
+        }
         if (Object.hasOwn(assets, url)) {
           const [type, data] = assets[url]
           res.writeHead(200, { 'Content-Type': type })
@@ -232,7 +244,7 @@ export function phoneServer(db: Workspace, grant: Grant, assets: Assets, check =
       const answer = db.readSnapshot(() => {
         switch (url) {
           case '/api/home':
-            return home(db)
+            return { ...home(db), reader: preview?.info() }
           case '/api/page':
             return details(db, key.parse(data?.id))
           case '/api/tasks':

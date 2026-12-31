@@ -281,6 +281,7 @@ export function Modal({
   close,
   footer,
   className = '',
+  busy = false,
 }: {
   title?: string
   children: ReactNode
@@ -288,22 +289,25 @@ export function Modal({
   close: () => void
   footer?: ReactNode
   className?: string
+  busy?: boolean
 }) {
   const frame = useRef<HTMLDivElement>(null)
+  const dismiss = useRef(close)
+  dismiss.current = busy ? () => {} : close
   useEffect(() => {
     const previous = document.activeElement as HTMLElement
     const frameEl = frame.current
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation()
-        close()
+        dismiss.current()
       }
       if (e.key === 'Tab' && frameEl && !document.querySelector('.popover')) {
         const items = [
           ...frameEl.querySelectorAll<HTMLElement>(
-            'button:not([disabled]),input,select,textarea,[tabindex="0"]',
+            'button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href],summary,[tabindex="0"]',
           ),
-        ]
+        ].filter((el) => el.tabIndex >= 0 && !el.closest('[inert]') && el.getClientRects().length)
         if (items.length && e.shiftKey && document.activeElement === items[0]) {
           e.preventDefault()
           items.at(-1)?.focus()
@@ -325,14 +329,14 @@ export function Modal({
     <div
       className={'scrim ' + className}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) close()
+        if (e.target === e.currentTarget) dismiss.current()
       }}
     >
       <div role="dialog" aria-modal="true" aria-label={title} className="modal" ref={frame} style={{ width }}>
         {title && (
           <header>
             <h2>{title}</h2>
-            <Btn icon={X} label="Close" onClick={close} />
+            <Btn icon={X} label="Close" disabled={busy} onClick={close} />
           </header>
         )}
         <div className="modal-body">{children}</div>

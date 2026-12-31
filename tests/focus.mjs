@@ -112,9 +112,13 @@ try {
   console.log('Before and after, apply, undo and stale rejection passed')
   if (process.env.FOLIO_TEST_MOBILE) {
     await click('Mobile')
+    await click('Temporary reader')
     await p.locator('.share-pages label').filter({ hasText: 'Vehicle maintenance' }).click()
     await click('Start private reader')
-    const url = await p.locator('.reader-link').inputValue()
+    const activeReader = p.getByLabel('Private reader link')
+    const url = await activeReader.inputValue()
+    assert.equal(await p.locator('.reader-selection li').count(), 1)
+    await p.locator('.reader-selection li').filter({ hasText: 'Vehicle maintenance' }).waitFor()
     const fetch = (url, opts = {}) => globalThis.fetch(url, { ...opts, signal: AbortSignal.timeout(4000) })
     const base = new URL(url).origin,
       headers = { Authorization: 'Bearer ' + new URL(url).hash.slice(1) }
@@ -133,7 +137,7 @@ try {
     await phone.getByText(/Record mileage/).waitFor()
     assert.ok(await phone.evaluate(() => document.body.scrollWidth <= innerWidth))
     await click('Stop sharing')
-    await p.locator('.reader-link').waitFor({ state: 'hidden' })
+    await activeReader.waitFor({ state: 'hidden' })
     await assert.rejects(fetch(base + '/read/', { headers }))
     console.log('Mobile viewport, live Tailscale interface, access limits and shutdown passed')
   }

@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { zipSync, unzipSync } from 'fflate'
 import { Workspace, fileUrl } from '../core/store'
+import { pageFilename } from '../core/pageFilename'
 import { fileBlock, restorePortable, portable } from '../core/transfer'
 import { block, blocksText, parseMarkdown } from '../core/blocks'
 import { linkedUrl, newDatabase, uid } from '../core/types'
@@ -286,4 +287,13 @@ test('a damaged blob already on the receiver cannot be silently reused or overwr
   assert.equal(receiver.serial, serial)
   assert.equal(receiver.list().length, 0)
   assert.equal(readFileSync(path, 'utf8'), 'other')
+})
+
+test('Phone and Mac suggest the same safe, bounded Folio filename', () => {
+  assert.equal(pageFilename('  Walks & tides  ', false), 'Walks & tides.folio')
+  assert.equal(pageFilename('..Cliff/walk:map?', true), 'Cliff-walk-map-.folio.zip')
+  assert.equal(pageFilename('...', false), 'Untitled.folio')
+  assert.equal(pageFilename('', true, 'Folio pages'), 'Folio pages.folio.zip')
+  assert.equal(pageFilename('🐚'.repeat(57), false), '🐚'.repeat(55) + '.folio')
+  assert.equal(pageFilename('a\u202eb\u2066c\u0000d', false), 'a-b-c-d.folio')
 })

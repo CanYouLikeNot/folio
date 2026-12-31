@@ -1,11 +1,13 @@
 import { PageFiles } from './PageFiles'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowLeft,
+  BookOpen,
   CheckSquare,
   ChevronRight,
   Files,
+  History,
   House,
   Plus,
   RefreshCw,
@@ -19,7 +21,35 @@ import './style.css'
 
 const route = () => location.hash.slice(1) || 'home'
 type Data = { route: string; home?: PhoneHome; page?: PhonePage; tasks?: PhoneTask[] }
+// Safari can report a *larger* visual viewport and a negative scroll position
+// with a hardware keyboard. The layout viewport still describes the screen.
+function usePhoneViewport() {
+  useLayoutEffect(() => {
+    const screen = document.documentElement
+    const viewport = window.visualViewport
+    function fit() {
+      if (!viewport || viewport.scale > 1.01 || !viewport.height || !screen.clientHeight) return
+      const layout = screen.clientHeight
+      const height = Math.min(layout, viewport.height)
+      const top = Math.max(0, Math.min(viewport.offsetTop, layout - height))
+      screen.style.setProperty('--layout-height', layout + 'px')
+      screen.style.setProperty('--visible-height', height + 'px')
+      screen.style.setProperty('--visible-top', top + 'px')
+      if (viewport.height > layout + 1 && window.scrollY < -1) window.scrollTo(0, 0)
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    viewport?.addEventListener('resize', fit)
+    viewport?.addEventListener('scroll', fit)
+    return () => {
+      window.removeEventListener('resize', fit)
+      viewport?.removeEventListener('resize', fit)
+      viewport?.removeEventListener('scroll', fit)
+    }
+  }, [])
+}
 function App() {
+  usePhoneViewport()
   const [view, show] = useState(route),
     [data, set] = useState<Data>()
   const [draft, edit] = useState<Draft>(),
@@ -34,6 +64,7 @@ function App() {
     [next, offset] = useState(0),
     [hasMore, extend] = useState(false)
   const [loading, wait] = useState(false),
+    [slow, signal] = useState(false),
     [version, reload] = useState(0)
   const pending = useRef(false)
   const stack = useRef<string[]>([])
@@ -51,9 +82,15 @@ function App() {
     page = view.startsWith('page/')
   const active = data?.route === view ? data : undefined
   const home = active?.home
+  const today = new Date()
   const focus = active?.tasks?.filter((t) =>
     filter === 'Done' ? t.done : filter === 'Overdue' ? t.overdue : !t.done,
   )
+  useEffect(() => {
+    if (!loading) return signal(false)
+    const timer = setTimeout(() => signal(true), 400)
+    return () => clearTimeout(timer)
+  }, [loading])
   useEffect(() => {
     const move = () => {
       const path = route()
@@ -95,7 +132,7 @@ function App() {
         if (find) {
           const results = q.trim()
             ? await request<(PhoneItem | null)[]>('find', { text: q.trim(), offset: next })
-            : []
+            : (await request<PhoneHome>('home')).recent.slice(0, 6)
           if (cancelled) return
           extend(results.length > 40)
           const chunk = results.slice(0, 40).filter((x): x is PhoneItem => !!x)
@@ -177,7 +214,7 @@ function App() {
             Folio
           </a>
         )}
-        <span role="status">{busy ? 'Saving…' : message || (loading ? 'Updating…' : '')}</span>
+        <span role="status">{busy ? 'Saving…' : message || (loading && slow ? 'Updating…' : '')}</span>
         <button aria-label="Refresh" disabled={busy || loading} onClick={refresh}>
           <RefreshCw />
         </button>
@@ -190,7 +227,7 @@ function App() {
           <Plus />
         </button>
       </header>
-      <main>
+      <main key={view}>
         {error && (
           <div role="alert">
             {error}{' '}
@@ -202,24 +239,42 @@ function App() {
         {find ? (
           <>
             <h1>Search</h1>
-            <input
-              autoFocus
-              type="search"
-              aria-label="Search workspace"
-              placeholder="Pages, notes and properties…"
-              value={q}
-              maxLength={500}
-              onChange={(e) => {
-                offset(0)
-                found([])
-                extend(false)
-                query(e.target.value)
-              }}
-            />
-            <Rows
-              items={matches}
-              empty={q.trim() ? (loading ? 'Searching…' : 'No matches.') : 'Search across your workspace.'}
-            />
+            <div className="workspace-search">
+              <Search aria-hidden />
+              <input
+                autoFocus={matchMedia('(pointer: fine)').matches}
+                type="search"
+                aria-label="Search workspace"
+                placeholder="Pages, notes and properties"
+                value={q}
+                maxLength={500}
+                onChange={(e) => {
+                  offset(0)
+                  found([])
+                  extend(false)
+                  query(e.target.value)
+                }}
+              />
+            </div>
+            {!q.trim() && matches.length > 0 && (
+              <h2>
+                <History aria-hidden /> Recently edited
+              </h2>
+            )}
+            {q.trim() && matches.length > 0 && <h2>Results</h2>}
+            {(!loading || !!matches.length || slow) && !error && (
+              <Rows
+                items={matches}
+                query={q.trim()}
+                empty={
+                  loading
+                    ? 'Searching…'
+                    : q.trim()
+                      ? 'No matches. Try a shorter search.'
+                      : 'Search across your workspace.'
+                }
+              />
+            )}
             {hasMore && (
               <button className="more" disabled={loading} onClick={() => offset(next + 40)}>
                 More results
@@ -229,7 +284,7 @@ function App() {
         ) : tasks ? (
           <>
             <h1>Tasks</h1>
-            <div className="filters">
+            <div className="filters" role="group" aria-label="Task status">
               {['Open', 'Overdue', 'Done'].map((k) => (
                 <button
                   key={k}
@@ -262,18 +317,20 @@ function App() {
                     />
                     <a href={'#page/' + t.id} className="row">
                       <span>
-                        {t.title}
+                        <span className={t.done ? 'done' : undefined}>{t.title}</span>
                         <small>{t.source}</small>
-                        <small className={t.overdue ? 'danger' : ''}>
-                          {[
-                            t.due,
-                            t.blocked ? 'Blocked' : '',
-                            t.parentDone ? 'Parent complete' : '',
-                            t.priority,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </small>
+                        {(t.due || t.blocked || t.parentDone || t.priority) && (
+                          <small className={t.overdue ? 'danger' : ''}>
+                            {[
+                              t.due,
+                              t.blocked ? 'Blocked' : '',
+                              t.parentDone ? 'Parent complete' : '',
+                              t.priority,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </small>
+                        )}
                       </span>
                       <ChevronRight />
                     </a>
@@ -306,22 +363,38 @@ function App() {
             <>
               <section className="hero">
                 <small>
-                  {new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
+                  <time dateTime={today.toLocaleDateString('sv-SE')}>
+                    {today.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}
+                  </time>
                 </small>
                 <h1>My workspace</h1>
                 <a href="#search">
-                  <Search /> Find a page…
+                  <Search aria-hidden /> Find a page
                 </a>
               </section>
+              {home.reader && home.reader.expires > Date.now() && (
+                <a className="reader-preview" href={'/preview/#' + home.reader.token}>
+                  <BookOpen aria-hidden />
+                  <span>
+                    Preview shared pages
+                    <small>
+                      Read only · {home.reader.count} {home.reader.count === 1 ? 'page' : 'pages'}
+                    </small>
+                  </span>
+                  <ChevronRight aria-hidden />
+                </a>
+              )}
               {home.favourites.length > 0 && (
                 <>
                   <h2>
-                    <Star className="gold" /> Favourites
+                    <Star className="gold" aria-hidden /> Favourites
                   </h2>
                   <Rows items={home.favourites} />
                 </>
               )}
-              <h2>Recently edited</h2>
+              <h2>
+                <History aria-hidden /> Recently edited
+              </h2>
               <Rows items={home.recent} empty="Tap + to create your first page." />
             </>
           ))

@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="format-detection" content="telephone=no" />
+    <title>Folio · Temporary reader</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: light dark;
+        --bg: #f7f7f3;
+        --paper: white;
+        --ink: #1d302d;
+        --accent: #126451;
+        --muted: #576b67;
+        --line: #dfe5e0;
+        --soft: #e2f1ea;
+        -webkit-text-size-adjust: 100%;
+        font:
+          16px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          system-ui,
+          sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141d1b;
+          --paper: #1d2926;
+          --ink: #e5efeb;
+          --accent: #82d9ba;
+          --muted: #abc1b9;
+          --line: #34443f;
+          --soft: #243e35;
+        }
+      }
+      body {
+        margin: auto;
+        max-width: 730px;
+        padding: env(safe-area-inset-top) max(18px, env(safe-area-inset-right))
+          max(28px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+        overflow-wrap: anywhere;
+        color: var(--ink);
+        background: var(--bg);
+      }
+      header,
+      .brand,
+      .status,
+      button,
+      .tools {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      header {
+        min-height: 66px;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        font-size: 22px;
+        font-weight: 680;
+        letter-spacing: -0.9px;
+      }
+      .brand svg {
+        width: 31px;
+        height: 31px;
+      }
+      .brand span {
+        display: contents;
+      }
+      a.brand {
+        color: var(--ink);
+        min-height: 44px;
+        text-decoration: none;
+      }
+      a.brand svg {
+        width: 21px;
+        height: 21px;
+        color: var(--accent);
+      }
+      .opening {
+        margin-top: 28px;
+      }
+      .status {
+        font-weight: 560;
+        font-size: 13px;
+        color: var(--accent);
+        border-radius: 22px;
+        padding: 6px 11px;
+        background: var(--soft);
+        gap: 6px;
+      }
+      #time:not(:empty)::before {
+        content: '·';
+        margin-right: 6px;
+      }
+      svg {
+        flex: none;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(26px, 6.8vw, 34px);
+        line-height: 1.16;
+        letter-spacing: -0.036em;
+        margin: 29px 0 8px;
+        font-weight: 680;
+        outline: none;
+      }
+      p,
+      .info {
+        color: var(--muted);
+        line-height: 1.46;
+        font-size: 15px;
+      }
+      button,
+      input {
+        font: inherit;
+        color: var(--ink);
+        min-height: 46px;
+        padding: 0;
+        margin: 0;
+        min-width: 0;
+      }
+      button {
+        touch-action: manipulation;
+        text-align: left;
+        background: none;
+        border: 0;
+        cursor: pointer;
+        color: var(--accent);
+        font-weight: 560;
+        font-size: 15px;
+      }
+      button:active {
+        opacity: 0.74;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .search {
+        position: relative;
+        margin: 22px 0 14px;
+      }
+      .search svg {
+        position: absolute;
+        top: 14px;
+        left: 14px;
+        color: var(--muted);
+        pointer-events: none;
+      }
+      input {
+        background: var(--paper);
+        padding: 10px 12px 10px 43px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        width: 100%;
+      }
+      input::placeholder {
+        color: var(--muted);
+        opacity: 1;
+      }
+      #pages {
+        border-radius: 16px;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        padding-inline: 14px;
+      }
+      #pages button {
+        width: 100%;
+        min-height: 58px;
+        color: var(--ink);
+        font-size: 16px;
+        gap: 12px;
+        padding-block: 10px;
+        font-weight: 530;
+      }
+      #pages button:focus-visible {
+        border-radius: 6px;
+      }
+      #pages button:not([hidden]) ~ button {
+        border-top: 1px solid var(--line);
+      }
+      #pages span {
+        flex: 1;
+        min-width: 0;
+      }
+      mark {
+        background: #edb3414a;
+        color: inherit;
+        border-radius: 3px;
+      }
+      #pages svg {
+        color: var(--muted);
+      }
+      #pages svg:first-child {
+        width: 32px;
+        height: 32px;
+        padding: 7px;
+        border-radius: 10px;
+        background: var(--soft);
+        color: var(--accent);
+      }
+      #none {
+        padding: 18px;
+        text-align: center;
+      }
+      .tools {
+        justify-content: space-between;
+        margin: 9px 0 14px;
+      }
+      .tools button {
+        gap: 5px;
+      }
+      .tools + h1 {
+        margin-top: 0;
+      }
+      article {
+        margin-top: 20px;
+        line-height: 1.58;
+        font-size: 17px;
+        white-space: pre-wrap;
+      }
+      article h2,
+      article h3 {
+        font-weight: 630;
+        line-height: 1.29;
+        font-size: 21px;
+        letter-spacing: -0.45px;
+        margin: 25px 0 9px;
+      }
+      article h3 {
+        font-size: 18px;
+      }
+      article p {
+        font-size: inherit;
+        line-height: inherit;
+        color: inherit;
+        margin: 0 0 14px;
+      }
+      article h2:first-child,
+      article h3:first-child {
+        margin-top: 0;
+      }
+      article :is(ol, ul) {
+        margin: 12px 0;
+        padding-inline-start: 1.45em;
+      }
+      article li {
+        margin: 4px 0;
+      }
+      article hr {
+        margin: 22px 0;
+        border: 0;
+        border-top: 1px solid var(--line);
+      }
+      article code {
+        padding: 2px 5px;
+        font-size: 0.87em;
+        background: var(--soft);
+        border-radius: 5px;
+      }
+      article .nested {
+        margin-inline-start: 24px;
+      }
+      article dl {
+        display: grid;
+        grid-template-columns: 35% minmax(0, 1fr);
+        font-size: 15px;
+      }
+      article :is(dt, dd) {
+        margin: 0;
+        padding: 7px 4px;
+        border-bottom: 1px solid var(--line);
+      }
+      article dt {
+        color: var(--muted);
+      }
+      .sheet {
+        overflow: auto;
+        margin: 16px 0;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 15px;
+      }
+      th {
+        background: var(--soft);
+        text-align: start;
+      }
+      th,
+      td {
+        min-width: 6em;
+        padding: 9px 12px;
+        vertical-align: top;
+      }
+      tr + tr {
+        border-top: 1px solid var(--line);
+      }
+      .attachment {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 13px 15px;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        margin-block: 16px;
+        font-size: 16px;
+      }
+      .attachment svg {
+        color: var(--accent);
+      }
+      .attachment small {
+        display: block;
+        color: var(--muted);
+      }
+      article .task {
+        display: flex;
+        align-items: flex-start;
+        gap: 11px;
+        padding: 7px 0;
+      }
+      .task svg {
+        margin-top: 4px;
+        border: 1.5px solid var(--muted);
+        border-radius: 5px;
+        color: transparent;
+      }
+      .task.done {
+        color: var(--muted);
+      }
+      .task.done svg {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--paper);
+      }
+      blockquote {
+        border-left: 3px solid var(--accent);
+        padding-left: 13px;
+        margin: 12px 0;
+      }
+      pre {
+        font:
+          14px/1.55 ui-monospace,
+          monospace;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        background: var(--paper);
+        padding: 12px;
+        border-radius: 12px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 360px) {
+        header {
+          min-height: 58px;
+        }
+        .brand {
+          font-size: 20px;
+        }
+        .status {
+          font-size: 12px;
+        }
+        .tools button {
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span aria-hidden="true"><!-- folio-logo --></span>Folio
+      </div>
+      <div class="status">Read only<span id="time"></span></div>
+    </header>
+    <main aria-busy="true"><p class="opening">Opening shared pages…</p></main>
+    <template id="icons">
+      <svg data-icon="document" viewBox="0 0 24 24"><path d="M14 3v6h6M5 3h9l6 6v12H5zM9 13h7m-7 4h5" /></svg>
+      <svg data-icon="next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
+      <svg data-icon="back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></svg>
+      <svg data-icon="refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-.5 5M20 4v6h-6" /></svg>
+      <svg data-icon="find" viewBox="0 0 24 24">
+        <circle cx="10" cy="10" r="7" />
+        <path d="m15 15 6 6" />
+      </svg>
+      <svg data-icon="tick" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10" stroke-width="2.6" /></svg>
+    </template>
+    <script>
+      // Only this short-lived page knows the fragment. Never turn a document string into markup.
+      const token = location.hash.slice(1)
+      const preview = location.pathname === '/preview/'
+      history.replaceState(null, '', location.pathname)
+      const main = document.querySelector('main'),
+        clock = document.getElementById('time')
+      let sequence = 0,
+        deadline = Infinity,
+        alarm,
+        filter = ''
+      function add(parent, tag, text = '', style = '') {
+        const el = document.createElement(tag)
+        el.textContent = text
+        if (style) el.className = style
+        parent.append(el)
+        return el
+      }
+      function icon(parent, name, size = 19) {
+        const el = document
+          .getElementById('icons')
+          .content.querySelector('[data-icon="' + name + '"]')
+          .cloneNode(true)
+        for (const [key, value] of Object.entries({
+          width: size,
+          height: size,
+          fill: 'none',
+          stroke: 'currentColor',
+          'stroke-width': '1.8',
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+          'aria-hidden': true,
+        }))
+          el.setAttribute(key, value)
+        parent.append(el)
+        return el
+      }
+      function heading(text) {
+        const title = add(main, 'h1', text)
+        title.tabIndex = -1
+        title.focus({ preventScroll: true })
+      }
+      function end(expired) {
+        clearTimeout(alarm)
+        sequence++
+        deadline = 0
+        filter = ''
+        clock.textContent = ''
+        main.replaceChildren()
+        main.removeAttribute('aria-busy')
+        heading(expired ? 'Session ended' : 'Link unavailable')
+        add(
+          main,
+          'p',
+          expired
+            ? 'The 15-minute reader has closed. Ask for a new link to read these pages again.'
+            : 'Check that Tailscale is connected, then open a fresh link from Folio on the Mac.',
+        )
+      }
+      function tick() {
+        clearTimeout(alarm)
+        const left = deadline - Date.now()
+        if (left <= 0) return end(true)
+        clock.textContent = left <= 60000 ? 'Under 1 min left' : Math.ceil(left / 60000) + ' min left'
+        alarm = setTimeout(tick, Math.min(left, 15000))
+      }
+      function pages(list) {
+        heading('Shared pages')
+        add(main, 'p', 'You can read these pages until the session ends.')
+        const search = add(main, 'div', '', 'search')
+        icon(search, 'find')
+        const q = add(search, 'input')
+        q.type = 'search'
+        q.autocomplete = 'off'
+        q.setAttribute('aria-label', 'Find a page')
+        q.placeholder = 'Find a page'
+        q.value = filter
+        const rows = add(main, 'div')
+        rows.id = 'pages'
+        const buttons = list.map((page) => {
+          const item = add(rows, 'button')
+          icon(item, 'document')
+          add(item, 'span', page.title).dir = 'auto'
+          icon(item, 'next', 16)
+          item.onclick = () => show(page.id)
+          return item
+        })
+        const none = add(rows, 'p', list.length ? 'No matching pages.' : 'No pages are available.')
+        none.id = 'none'
+        none.setAttribute('role', 'status')
+        q.oninput = () => {
+          filter = q.value
+          const word = filter.trim().toLowerCase()
+          for (const [i, b] of buttons.entries()) {
+            const title = list[i].title,
+              at = title.toLowerCase().indexOf(word)
+            b.hidden = at < 0
+            const label = b.querySelector('span')
+            if (at < 0 || !word) {
+              label.textContent = title
+              continue
+            }
+            label.textContent = title.slice(0, at)
+            add(label, 'mark', title.slice(at, at + word.length))
+            label.append(title.slice(at + word.length))
+          }
+          none.hidden = buttons.some((b) => !b.hidden)
+        }
+        q.oninput()
+      }
+      function text(parent, part) {
+        if (!part.runs?.length || part.runs.length > 1000) {
+          parent.append(part.text)
+          return
+        }
+        for (const run of part.runs) {
+          let target = parent
+          if (run.bold) target = add(target, 'strong')
+          if (run.italic) target = add(target, 'em')
+          if (run.strike) target = add(target, 's')
+          if (run.code) target = add(target, 'code')
+          target.append(run.text)
+        }
+      }
+      function documentBody({ properties = [], parts }) {
+        const content = add(main, 'article')
+        content.dir = 'auto'
+        if (properties.length) {
+          const fields = add(content, 'dl')
+          for (const field of properties) {
+            add(fields, 'dt', field.name)
+            add(fields, 'dd', field.value)
+          }
+        }
+        if (!parts.length && !properties.length) return add(content, 'p', 'This page is empty.', 'info')
+        // Limit the number of nodes rendered for a large note or table.
+        const cost = parts.reduce(
+          (n, b) => n + (b.runs?.length || 1) + (b.rows?.reduce((count, row) => count + row.length, 0) || 0),
+          0,
+        )
+        if (cost > 4000) {
+          add(
+            content,
+            'div',
+            parts
+              .map((b) =>
+                b.rows
+                  ? b.rows.map((r) => r.join(' · ')).join('\n')
+                  : (b.checked === undefined ? '' : b.checked ? '✓ ' : '□ ') + b.text,
+              )
+              .join('\n'),
+          )
+          return
+        }
+        let list, previous
+        for (const b of parts) {
+          const kind = b.type
+          const bullet = kind === 'bulletListItem' || kind === 'numberedListItem'
+          if (!bullet || previous?.type !== kind || previous?.depth !== b.depth) list = undefined
+          previous = b
+          if (list) {
+            text(add(list, 'li'), b)
+            continue
+          }
+          const group = b.depth ? add(content, 'div', '', 'nested') : content
+          if (kind === 'heading' || kind === 'tabPanel')
+            text(add(group, b.level > 2 || kind === 'tabPanel' ? 'h3' : 'h2'), b)
+          else if (kind === 'checkListItem') {
+            const row = add(group, 'div', '', b.checked ? 'task done' : 'task')
+            const tick = icon(row, 'tick')
+            tick.removeAttribute('aria-hidden')
+            tick.setAttribute('role', 'img')
+            tick.setAttribute('aria-label', b.checked ? 'Completed' : 'To do')
+            text(add(row, 'span'), b)
+          } else if (bullet) {
+            list = add(group, kind === 'numberedListItem' ? 'ol' : 'ul')
+            text(add(list, 'li'), b)
+          } else if (kind === 'codeBlock') add(group, 'pre', b.text)
+          else if (kind === 'divider') add(group, 'hr')
+          else if (kind === 'quote' || kind === 'callout') text(add(group, 'blockquote'), b)
+          else if (b.rows?.length) {
+            const table = add(add(group, 'div', '', 'sheet'), 'table')
+            for (const [i, row] of b.rows.entries()) {
+              const tr = add(table, 'tr')
+              for (const cell of row) add(tr, i < b.headerRows ? 'th' : 'td', cell)
+            }
+          } else if (['file', 'audio', 'video', 'image'].includes(kind)) {
+            const note = add(group, 'div', '', 'attachment')
+            icon(note, 'document')
+            const label = add(note, 'div', b.text)
+            add(label, 'small', 'Attachment on Mac')
+          } else if (b.text) text(add(group, 'p'), b)
+        }
+        if (!content.childElementCount) add(content, 'p', 'This page is empty.', 'info')
+      }
+      function detail(data, id) {
+        const tools = add(main, 'div', '', 'tools')
+        const back = add(tools, 'button')
+        icon(back, 'back')
+        back.append('All shared pages')
+        back.onclick = () => show()
+        const refresh = add(tools, 'button')
+        icon(refresh, 'refresh', 17)
+        refresh.append('Refresh page')
+        refresh.onclick = () => show(id)
+        heading(data.title)
+        add(
+          main,
+          'p',
+          'Last edited ' +
+            new Date(data.updated).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }),
+        )
+        documentBody(data)
+      }
+      async function show(id = '') {
+        if (!token || deadline <= Date.now()) return end(!!token)
+        const request = ++sequence,
+          start = Date.now()
+        main.setAttribute('aria-busy', 'true')
+        try {
+          const res = await fetch('read/' + encodeURIComponent(id), {
+            headers: { Authorization: 'Bearer ' + token },
+            cache: 'no-store',
+          })
+          if (!res.ok) throw Error()
+          const data = await res.json()
+          if (request !== sequence) return
+          deadline = Math.min(deadline, start + data.remaining)
+          if (!(deadline > Date.now())) return end(true)
+          tick()
+          main.replaceChildren()
+          if (id) detail(data, id)
+          else pages(data.pages)
+          main.removeAttribute('aria-busy')
+          scrollTo(0, 0)
+        } catch {
+          if (request === sequence) end(false)
+        }
+      }
+      // With a hardware keyboard Safari can offset the entire page above a negative
+      // scroll origin. Leave normal keyboard scrolling, overscroll and zoom alone.
+      const viewport = window.visualViewport
+      function alignSearch() {
+        if (!viewport || viewport.scale > 1.01 || !document.activeElement?.matches('input[type=search]'))
+          return
+        if (viewport.height > document.documentElement.clientHeight + 1 && scrollY < -1) scrollTo(0, 0)
+      }
+      viewport?.addEventListener('resize', alignSearch)
+      viewport?.addEventListener('scroll', alignSearch)
+      addEventListener('scroll', alignSearch)
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && deadline > 0 && deadline < Infinity) tick()
+      })
+      addEventListener('pagehide', () => end(true))
+      if (preview) {
+        const back = document.createElement('a')
+        back.className = 'brand'
+        back.href = '/#home'
+        back.setAttribute('aria-label', 'Return to Folio')
+        icon(back, 'back')
+        back.append('Folio')
+        document.querySelector('.brand').replaceWith(back)
+      }
+      show()
+    </script>
+  </body>
+</html>

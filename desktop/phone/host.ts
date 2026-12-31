@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, renameSync, unlinkSync, existsSync } from 'node:fs'
 import type { Workspace } from '../../core/store'
 import { render } from './media'
-import { startHelper } from '../readerHost'
+import { followReader, startHelper } from '../readerHost'
 import { authorised, network, phoneUrl, type Device, type Grant } from './network'
 
 // A grant belongs to this Mac's profile, never the portable workspace or backups.
@@ -74,6 +74,7 @@ export class PhoneHost {
         if (this.child !== proc || String(data).trim() !== 'ready') return
         clearTimeout(timeout)
         this.ready = true
+        followReader(proc)
         void render('qr', Buffer.from(phoneUrl(g)))
           .then((data) => {
             if (this.child === proc) this.qr = 'data:image/png;base64,' + data.toString('base64')

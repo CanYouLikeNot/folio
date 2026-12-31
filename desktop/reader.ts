@@ -1,12 +1,16 @@
 import { Workspace } from '../core/store'
+import { createInterface } from 'node:readline'
+import { ReaderSession, readerLifetime } from './readerSession'
 import { mobile, stopMobile } from './mobile'
 import { phoneServer, type Assets } from './phone/server'
 import { authorised, network, port, type Grant } from './phone/network'
 import { phoneCertificate } from './phone/secure'
 
 declare const FOLIO_PHONE_ASSETS: Assets
+declare const FOLIO_READER_HTML: string
 let db: Workspace | undefined
 let server: ReturnType<typeof phoneServer> | undefined
+let preview: ReaderSession | undefined
 function stop() {
   stopMobile()
   server?.close()
@@ -19,7 +23,8 @@ async function serve(g: Grant) {
   const credentials = g.secure ? await phoneCertificate(g.dns!) : undefined
   if (credentials && !authorised(await network(), g, g.device.ip)) return stop()
   db = new Workspace(undefined, 'Folio Mobile')
-  const listener = phoneServer(db, g, FOLIO_PHONE_ASSETS, network, credentials)
+  preview = new ReaderSession(FOLIO_READER_HTML)
+  const listener = phoneServer(db, g, FOLIO_PHONE_ASSETS, network, credentials, preview)
   server = listener
   if ('renew' in listener && g.dns) {
     const dns = g.dns
@@ -42,17 +47,16 @@ async function serve(g: Grant) {
 }
 process.stdin.once('end', stop)
 process.on('SIGTERM', stop)
-const timeout = setTimeout(stop, 15 * 60000).unref()
-let input = ''
+const timeout = setTimeout(stop, readerLifetime).unref()
 let started = false
-process.stdin.setEncoding('utf8')
-process.stdin.on('data', (data) => {
-  if (started) return
-  input += data
-  if (!input.includes('\n')) return
-  started = true
+createInterface({ input: process.stdin, crlfDelay: Infinity }).on('line', (line) => {
   try {
-    const request = JSON.parse(input)
+    const request = JSON.parse(line)
+    if (started) {
+      preview?.set(request.preview)
+      return
+    }
+    started = true
     if (request.workspace) {
       clearTimeout(timeout)
       void serve(request.workspace).catch(stop)

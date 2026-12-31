@@ -932,7 +932,12 @@ export function Overlays({ m }: { m: Overlay }) {
   switch (m.type) {
     case 'focus':
       return (
-        <Modal title={m.title} width={1000} close={() => overlay(null)}>
+        <Modal
+          title={m.title}
+          width={m.title === 'Mobile' ? 716 : 1000}
+          className={m.title === 'Mobile' ? 'mobile-settings' : ''}
+          close={() => overlay(null)}
+        >
           <Focus mode={m.title!} id={m.id} initial={m.detail} modal />
         </Modal>
       )

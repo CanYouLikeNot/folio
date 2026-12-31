@@ -1,0 +1,539 @@
+/* Only the middle of the sheet scrolls. The title and the next step stay reachable. */
+html:has(dialog[open]),
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog.transfer-sheet {
+  --edge: 18px;
+  --hint: color-mix(in srgb, var(--ink) 28%, var(--muted));
+  max-width: 100%;
+  width: min(100%, 536px);
+  --available: calc(var(--sheet-height) - max(14px, env(safe-area-inset-top)));
+  --panel-height: min(calc(746px + env(safe-area-inset-bottom)), var(--available));
+  --gap: calc(var(--sheet-height) - var(--panel-height));
+  position: fixed;
+  inset: calc(var(--visible-top, 0px) + var(--gap)) 0 auto;
+  height: var(--panel-height);
+  max-height: none;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  overflow: hidden;
+  border-radius: 26px 26px 0 0;
+  margin: 0 auto;
+  color: var(--ink);
+  background: var(--bg);
+  box-shadow: 0 -8px 48px #0e222524;
+}
+dialog.transfer-sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+.transfer-sheet > header {
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  background: none;
+  padding: 7px 11px;
+  text-align: center;
+  font-size: 17px;
+  letter-spacing: -0.32px;
+}
+.transfer-sheet header strong {
+  font-weight: 650;
+  outline: none;
+}
+.transfer-sheet header button {
+  border-radius: 50%;
+  color: var(--ink);
+}
+.transfer-sheet header button svg {
+  width: 20px;
+  height: 20px;
+}
+/* Keep the close icon on one compositing layer when the slide ends. */
+dialog[open].transfer-sheet > header {
+  transform: translateZ(0);
+}
+.transfer-sheet > .filters {
+  flex: none;
+  margin: 0 var(--edge) 4px;
+}
+.transfer-sheet .transfer-body {
+  flex: 1;
+  min-height: 0;
+  padding: 14px var(--edge) 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-gutter: auto;
+  scroll-padding-block: 12px;
+}
+.transfer-body > * {
+  flex: none;
+  min-width: 0;
+}
+.transfer-title {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.transfer-title > div {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+.transfer-title strong {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.28px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  line-height: 1.28;
+}
+.transfer-title span {
+  color: var(--hint);
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.transfer-title span:has(svg) {
+  color: var(--accent);
+  font-weight: 580;
+}
+.transfer-sheet .transfer-title span svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.4;
+}
+.transfer-sheet .folio-options {
+  border-radius: 15px;
+  padding-inline: 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.transfer-sheet .folio-options label {
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+  min-height: 47px;
+  gap: 10px;
+  padding: 9px 0;
+  font-weight: 460;
+  letter-spacing: -0.1px;
+}
+.transfer-sheet .folio-options input[type='checkbox'] {
+  --slide: 16px;
+  --thumb: 20px;
+  width: 42px;
+  height: 26px;
+}
+.transfer-sheet .folio-options label:has(:checked) > svg {
+  color: var(--accent);
+}
+.transfer-sheet .folio-contents {
+  font-size: 14px;
+  border-radius: 15px;
+}
+.transfer-sheet .folio-totals {
+  min-height: 46px;
+  padding: 10px 14px;
+  gap: 8px;
+}
+.transfer-sheet .folio-totals strong {
+  font-size: 15px;
+}
+.transfer-sheet .folio-contents-list {
+  max-height: min(26dvh, 242px);
+  padding: 6px 14px;
+}
+.transfer-sheet .folio-contents-list > div {
+  min-height: 31px;
+}
+.transfer-sheet .folio-contents-list .indent-4 {
+  padding-left: 34px;
+}
+.transfer-sheet .folio-contents input[type='search'] {
+  font-size: 16px;
+  min-height: 44px;
+}
+.transfer-sheet .folio-contents-list .folio-asset-line.first {
+  margin-top: 3px;
+}
+.transfer-sheet .folio-notes p,
+.transfer-help {
+  font-size: 14px;
+  line-height: 1.42;
+}
+.transfer-help {
+  color: var(--hint);
+  margin: 0 2px;
+}
+.transfer-sheet .folio-notes svg {
+  margin-top: 3px;
+}
+.transfer-sheet footer {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  padding: 13px var(--edge) max(14px, env(safe-area-inset-bottom));
+  max-height: 42%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.transfer-sheet footer > button,
+.transfer-ready button,
+.transfer-ready a,
+.transfer-sheet .transfer-pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  min-height: 48px;
+  font-size: 16px;
+  border-radius: 13px;
+  text-decoration: none;
+}
+.transfer-sheet footer svg {
+  width: 19px;
+  height: 19px;
+}
+.transfer-sheet footer [role='alert'] {
+  font-size: 14px;
+  margin: 0 0 4px;
+}
+.transfer-ready {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.transfer-ready:has(a.transfer-alternative) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.transfer-ready a.transfer-alternative {
+  font-size: 15px;
+  min-height: 48px;
+  background: var(--soft);
+  padding-inline: 14px;
+}
+.transfer-ready [role='alert'] {
+  grid-column: 1/-1;
+}
+@media (max-width: 360px) {
+  .transfer-ready a.transfer-alternative {
+    padding-inline: 11px;
+    font-size: 14px;
+  }
+  .transfer-ready a.transfer-alternative svg {
+    display: none;
+  }
+  .transfer-sheet .transfer-ready button.primary {
+    font-size: 15px;
+    gap: 6px;
+    padding-inline: 5px;
+  }
+}
+.transfer-ready .transfer-alternative svg {
+  width: 16px;
+  height: 16px;
+}
+.transfer-sheet [aria-disabled='true'] {
+  opacity: 0.6;
+}
+.transfer-pick {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.transfer-pick:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.transfer-sheet .transfer-replace {
+  font-size: 14px;
+  flex: none;
+  color: var(--accent);
+  padding: 0 6px;
+}
+.transfer-sheet .transfer-pick input[type='file'] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  cursor: pointer;
+  margin: 0;
+  padding: 0;
+}
+.transfer-body.picking {
+  display: grid;
+  place-items: center;
+}
+.transfer-empty {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 300px;
+}
+.transfer-empty h2 {
+  margin: 10px 0 0;
+  font-size: 21px;
+}
+.transfer-empty p {
+  margin: 0;
+  color: var(--hint);
+  line-height: 1.5;
+}
+.transfer-empty .folio-file-art {
+  width: 76px;
+}
+.transfer-empty small {
+  font-size: 13px;
+}
+.transfer-sheet button:focus-visible,
+.transfer-sheet a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (min-width: 680px) {
+  dialog.transfer-sheet {
+    --edge: 23px;
+    --available: calc(var(--sheet-height) - 44px);
+    top: calc(var(--visible-top, 0px) + var(--gap) / 2);
+    border-radius: 24px;
+  }
+}
+@media (max-width: 360px) {
+  dialog.transfer-sheet {
+    --edge: 14px;
+  }
+  .transfer-sheet .folio-options label {
+    font-size: 14px;
+    gap: 8px;
+  }
+  .transfer-sheet .folio-totals {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .transfer-sheet .folio-totals strong {
+    font-size: 14px;
+  }
+  .transfer-sheet .folio-options label svg {
+    width: 16px;
+    height: 16px;
+  }
+  .transfer-sheet .folio-contents-list {
+    padding-inline: 11px;
+  }
+}
+@media (max-height: 740px) and (orientation: portrait) {
+  .transfer-sheet > header {
+    padding-block: 3px;
+  }
+  .transfer-sheet .transfer-body {
+    gap: 10px;
+    padding-block: 10px;
+  }
+  .transfer-sheet .folio-options label {
+    min-height: 44px;
+    padding-block: 7px;
+  }
+  .transfer-sheet .folio-contents-list {
+    max-height: none;
+  }
+  .transfer-sheet .transfer-title .folio-file-art {
+    width: 36px;
+  }
+  .transfer-sheet .transfer-title strong {
+    font-size: 16px;
+  }
+  .transfer-sheet footer {
+    padding-block: 10px max(11px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 500px) and (min-width: 450px) {
+  dialog.transfer-sheet {
+    width: 100%;
+    max-width: 880px;
+    --panel-height: var(--sheet-height);
+    border-radius: 0;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+  .transfer-sheet:has(> .filters) > header {
+    padding: 4px 12px;
+    grid-template-columns: 44px 1fr;
+    text-align: left;
+  }
+  .transfer-sheet > .filters {
+    position: absolute;
+    z-index: 4;
+    right: max(14px, env(safe-area-inset-right));
+    top: 2px;
+    margin: 0;
+    width: 48%;
+    max-width: 255px;
+  }
+  .transfer-sheet .transfer-body {
+    padding-block: 8px;
+  }
+  .transfer-sheet footer {
+    padding-block: 7px max(7px, env(safe-area-inset-bottom));
+  }
+  .transfer-sheet .folio-contents-list {
+    max-height: none;
+  }
+}
+@media (max-height: 500px) and (min-width: 680px) {
+  .transfer-sheet .transfer-body:not(.picking) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    align-content: start;
+    align-items: start;
+    gap: 10px 18px;
+  }
+  .transfer-sheet .transfer-body > :not(.transfer-contents) {
+    grid-column: 1;
+  }
+  .transfer-sheet .transfer-body .transfer-contents {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    position: sticky;
+    top: 0;
+  }
+  .transfer-sheet .transfer-body .folio-contents-list {
+    max-height: max(86px, calc(100dvh - 209px - env(safe-area-inset-bottom)));
+  }
+  .transfer-sheet .transfer-body .folio-contents:has(input) .folio-contents-list {
+    max-height: max(86px, calc(100dvh - 274px - env(safe-area-inset-bottom)));
+  }
+  .transfer-sheet .folio-options label {
+    min-height: 44px;
+    padding-block: 7px;
+    font-size: 14px;
+  }
+  .transfer-sheet .transfer-empty {
+    max-width: 455px;
+    gap: 6px;
+  }
+  .transfer-sheet .transfer-empty .folio-file-art {
+    width: 45px;
+  }
+  .transfer-empty h2 {
+    margin: 0;
+  }
+  .transfer-sheet .transfer-title .folio-file-art {
+    width: 36px;
+  }
+  .transfer-sheet .transfer-title strong {
+    font-size: 16px;
+  }
+  .transfer-sheet footer {
+    grid-template-columns: minmax(0, 460px);
+    justify-content: center;
+  }
+}
+.transfer-sheet .transfer-safety {
+  color: var(--hint);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  line-height: 1.4;
+}
+.transfer-sheet .transfer-safety svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.transfer-sheet .transfer-body[data-more] + footer {
+  position: relative;
+  box-shadow:
+    0 -5px 14px -4px #172a2921,
+    0 -14px 18px -9px var(--bg);
+}
+.transfer-sheet .transfer-empty p[role='alert'] {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--error);
+  max-width: 282px;
+}
+.transfer-empty strong {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.transfer-empty {
+  min-width: 0;
+}
+.transfer-body.picking {
+  grid-template-columns: minmax(0, 1fr);
+}
+.transfer-sheet footer {
+  padding-top: 10px;
+  gap: 8px;
+}
+.transfer-sheet footer [role='alert'] {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  line-height: 1.4;
+}
+@media (max-height: 500px) {
+  .transfer-sheet footer {
+    gap: 5px;
+    padding-top: 5px;
+  }
+  .transfer-sheet .transfer-empty {
+    gap: 5px;
+    max-width: 420px;
+  }
+  .transfer-sheet .transfer-empty h2 {
+    margin: 0;
+  }
+  .transfer-sheet .transfer-empty .folio-file-art {
+    width: 42px;
+  }
+}
+
+/* At a short Safari height, give the filename and totals the space of a second header row. */
+@media (max-width: 449px) and (max-height: 500px) {
+  .transfer-sheet:has(> .filters) > header {
+    padding-block: 6px;
+  }
+  .transfer-sheet:has(> .filters) > header strong {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .transfer-sheet > .filters {
+    position: absolute;
+    z-index: 4;
+    top: 4px;
+    left: 60px;
+    right: var(--edge);
+    margin: 0;
+  }
+  .transfer-sheet .transfer-body {
+    padding-block: 6px;
+    gap: 8px;
+  }
+}

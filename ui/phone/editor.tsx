@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, ImagePlus, X } from 'lucide-react'
 import type { Change, PhoneBlock, PhonePage } from '../../desktop/phone/pages'
 
@@ -81,11 +81,14 @@ export function Editor({
             : d.mode === 'photo'
               ? 'Add photo'
               : d.field.name
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = dialog.current!
     el.showModal()
-    if (d.mode !== 'photo') el.querySelector<HTMLElement>('input:not([type=file]),textarea')?.focus()
-    return () => el.close()
+    if (d.mode !== 'photo')
+      el.querySelector<HTMLElement>('input:not([type=file]),textarea')?.focus({ preventScroll: true })
+    return () => {
+      el.close()
+    }
   }, [])
   useEffect(() => {
     if (!file) return
@@ -116,6 +119,7 @@ export function Editor({
   return (
     <dialog
       ref={dialog}
+      className="edit-sheet"
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault()
@@ -141,132 +145,136 @@ export function Editor({
             {busy ? 'Saving…' : 'Save'}
           </button>
         </header>
-        <fieldset disabled={busy}>
-          {error && <p role="alert">{error}</p>}
-          {d.mode === 'new' && <small>In {d.parent?.title || 'Workspace'}</small>}
-          {(d.mode === 'new' || d.mode === 'title') && (
-            <input
-              aria-label="Title"
-              required
-              maxLength={20000}
-              value={text}
-              onChange={(e) => set(e.target.value)}
-              placeholder="Title"
-            />
-          )}
-          {d.mode === 'new' && (
-            <textarea
-              aria-label="Note"
-              maxLength={100000}
-              value={note}
-              onChange={(e) => write(e.target.value)}
-              placeholder="Write a note…"
-            />
-          )}
-          {d.mode === 'append' && (
-            <>
-              <select
-                aria-label="Block type"
-                value={kind}
-                onChange={(e) => type(e.target.value as typeof kind)}
-              >
-                <option value="paragraph">Text</option>
-                <option value="checkListItem">Checklist</option>
-                <option value="heading">Heading</option>
-                <option value="bulletListItem">Bullet list</option>
-                <option value="callout">Callout</option>
-              </select>
-              <textarea
-                aria-label="New text"
-                required
-                maxLength={100000}
-                value={text}
-                onChange={(e) => set(e.target.value)}
-                placeholder={kind.endsWith('ListItem') ? 'One item per line…' : 'Start writing…'}
-              />
-            </>
-          )}
-          {d.mode === 'edit' && (
-            <>
-              {values.length > 1 && <small>Each section keeps its own formatting and links.</small>}
-              {values.map((v, i) => (
-                <label key={i}>
-                  {values.length > 1 &&
-                    (d.block.runs?.[i]?.href || d.block.runs?.[i]?.page ? 'Linked text' : 'Text ' + (i + 1))}
-                  <textarea
-                    rows={values.length === 1 ? 6 : 2}
-                    aria-label={'Text ' + (i + 1)}
-                    value={v}
-                    maxLength={100000}
-                    onChange={(e) => edit(values.map((old, n) => (n === i ? e.target.value : old)))}
-                  />
-                </label>
-              ))}
-            </>
-          )}
-          {prop &&
-            (prop.options?.length ? (
-              <select aria-label="Value" value={text} onChange={(e) => set(e.target.value)}>
-                <option value="">No value</option>
-                {text && !prop.options.includes(text) && <option>{text}</option>}
-                {prop.options.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            ) : (
+        <div className="editor-fields">
+          <fieldset disabled={busy}>
+            {error && <p role="alert">{error}</p>}
+            {d.mode === 'new' && <small>In {d.parent?.title || 'Workspace'}</small>}
+            {(d.mode === 'new' || d.mode === 'title') && (
               <input
-                type={
-                  prop.type === 'date' && (!prop.value || /^\d{4}-\d\d-\d\d$/.test(prop.value))
-                    ? 'date'
-                    : prop.type === 'number'
-                      ? 'number'
-                      : 'text'
-                }
-                step="any"
-                aria-label="Value"
+                aria-label="Title"
+                required
+                maxLength={20000}
                 value={text}
-                maxLength={100000}
                 onChange={(e) => set(e.target.value)}
+                placeholder="Title"
               />
-            ))}
-          {d.mode === 'photo' && (
-            <>
-              <label className="picker">
-                <ImagePlus /> Choose a photo
-                <input
-                  aria-label="Photo"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/tiff,.heic,.heif"
-                  onChange={(e) => select(e.target.files?.[0])}
-                />
-              </label>
-              {file && (
-                <small>
-                  {file.name} · {(file.size / 1024 / 1024).toFixed(1)} MB
-                </small>
-              )}
-              {file && file.size > 24 * 1024 * 1024 ? (
-                <p role="alert">Choose a photo under 24 MB.</p>
-              ) : (
-                file &&
-                preview && <img className="preview" src={preview} alt="Preview" onError={() => show('')} />
-              )}
-              {!d.page.folder && (
-                <input
-                  aria-label="Caption"
-                  placeholder="Caption (optional)"
-                  maxLength={1000}
+            )}
+            {d.mode === 'new' && (
+              <textarea
+                aria-label="Note"
+                maxLength={100000}
+                value={note}
+                onChange={(e) => write(e.target.value)}
+                placeholder="Write a note…"
+              />
+            )}
+            {d.mode === 'append' && (
+              <>
+                <select
+                  aria-label="Block type"
+                  value={kind}
+                  onChange={(e) => type(e.target.value as typeof kind)}
+                >
+                  <option value="paragraph">Text</option>
+                  <option value="checkListItem">Checklist</option>
+                  <option value="heading">Heading</option>
+                  <option value="bulletListItem">Bullet list</option>
+                  <option value="callout">Callout</option>
+                </select>
+                <textarea
+                  aria-label="New text"
+                  required
+                  maxLength={100000}
                   value={text}
                   onChange={(e) => set(e.target.value)}
+                  placeholder={kind.endsWith('ListItem') ? 'One item per line…' : 'Start writing…'}
                 />
-              )}
-              <small>
-                Folio saves a JPEG copy up to 3,200 pixels on the longest side. Your original stays on your
-                phone.
-              </small>
-            </>
-          )}
-        </fieldset>
+              </>
+            )}
+            {d.mode === 'edit' && (
+              <>
+                {values.length > 1 && <small>Each section keeps its own formatting and links.</small>}
+                {values.map((v, i) => (
+                  <label key={i}>
+                    {values.length > 1 &&
+                      (d.block.runs?.[i]?.href || d.block.runs?.[i]?.page
+                        ? 'Linked text'
+                        : 'Text ' + (i + 1))}
+                    <textarea
+                      rows={values.length === 1 ? 6 : 2}
+                      aria-label={'Text ' + (i + 1)}
+                      value={v}
+                      maxLength={100000}
+                      onChange={(e) => edit(values.map((old, n) => (n === i ? e.target.value : old)))}
+                    />
+                  </label>
+                ))}
+              </>
+            )}
+            {prop &&
+              (prop.options?.length ? (
+                <select aria-label="Value" value={text} onChange={(e) => set(e.target.value)}>
+                  <option value="">No value</option>
+                  {text && !prop.options.includes(text) && <option>{text}</option>}
+                  {prop.options.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type={
+                    prop.type === 'date' && (!prop.value || /^\d{4}-\d\d-\d\d$/.test(prop.value))
+                      ? 'date'
+                      : prop.type === 'number'
+                        ? 'number'
+                        : 'text'
+                  }
+                  step="any"
+                  aria-label="Value"
+                  value={text}
+                  maxLength={100000}
+                  onChange={(e) => set(e.target.value)}
+                />
+              ))}
+            {d.mode === 'photo' && (
+              <>
+                <label className="picker">
+                  <ImagePlus /> Choose a photo
+                  <input
+                    aria-label="Photo"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/tiff,.heic,.heif"
+                    onChange={(e) => select(e.target.files?.[0])}
+                  />
+                </label>
+                {file && (
+                  <small>
+                    {file.name} · {(file.size / 1024 / 1024).toFixed(1)} MB
+                  </small>
+                )}
+                {file && file.size > 24 * 1024 * 1024 ? (
+                  <p role="alert">Choose a photo under 24 MB.</p>
+                ) : (
+                  file &&
+                  preview && <img className="preview" src={preview} alt="Preview" onError={() => show('')} />
+                )}
+                {!d.page.folder && (
+                  <input
+                    aria-label="Caption"
+                    placeholder="Caption (optional)"
+                    maxLength={1000}
+                    value={text}
+                    onChange={(e) => set(e.target.value)}
+                  />
+                )}
+                <small>
+                  Folio saves a JPEG copy up to 3,200 pixels on the longest side. Your original stays on your
+                  phone.
+                </small>
+              </>
+            )}
+          </fieldset>
+        </div>
       </form>
     </dialog>
   )

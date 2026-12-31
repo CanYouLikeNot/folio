@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const files = [
   ['README.md', 'start', 'Start here'],
+  ['docs/iPhone.md', 'iphone', 'Folio on iPhone'],
   ['docs/Features.md', 'features', 'Pages and projects'],
   ['docs/Parity.md', 'parity', 'Comparison with Notion'],
   ['docs/Codex.md', 'codex', 'Codex connection'],
@@ -63,6 +64,7 @@ table{width:100%;font-size:14px;border-collapse:collapse;line-height:1.6}
 th{text-align:left;background:var(--soft)}
 th,td{padding:10px 14px;vertical-align:top;border-top:1px solid var(--line)}
 td:first-child{min-width:150px;font-weight:530}
+article:has(#iphone) :is(th,td):first-child{width:1%;min-width:0;font-variant-numeric:tabular-nums;white-space:nowrap}
 th{border:0}
 article img{display:block;width:100%;margin:26px auto 18px;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #1927210e}
 @media(max-width:780px){

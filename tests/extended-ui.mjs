@@ -1,6 +1,6 @@
 // Desktop import/export, local links, task views and recovery. Uses only synthetic records.
 import { _electron as electron } from 'playwright'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, rmSync, readdirSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, statSync, rmSync, readdirSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { execFileSync } from 'node:child_process'
@@ -100,10 +100,13 @@ try {
     await click('Export…')
     await page.locator('.modal select').selectOption(format)
     await click('Export')
-    await page.getByText('Export saved', { exact: true }).waitFor()
+    // The toast is identical for each format. Only accept a fresh completion.
+    const savedNotice = page.getByRole('status').filter({ hasText: 'Export saved' })
+    await savedNotice.waitFor()
     const file = join(root, 'record.' + format)
-    for (let t = 0; t < 40 && !existsSync(file); t++) await page.waitForTimeout(100)
     assert.ok(statSync(file).size > 60, format + ' export must contain data')
+    await savedNotice.getByRole('button', { name: 'Dismiss' }).click()
+    await savedNotice.waitFor({ state: 'hidden' })
     if (format === 'html') {
       const html = readFileSync(file, 'utf8')
       assert.ok(html.includes('<strong>warm coat</strong>'))

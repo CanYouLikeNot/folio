@@ -1,0 +1,323 @@
+/* File review in the Mac window. Keep settings separate from the contents of the file. */
+.folio-transfer .modal {
+  border-radius: 18px;
+  max-height: calc(100dvh - 44px);
+}
+.folio-transfer .modal > header {
+  padding: 17px 20px 16px 25px;
+  border-bottom: 1px solid var(--line);
+}
+.folio-transfer .modal header h2 {
+  font-size: 20px;
+  letter-spacing: -0.55px;
+  line-height: 1.25;
+}
+.folio-transfer .modal footer {
+  padding: 14px 22px;
+  gap: 10px;
+}
+.folio-transfer .modal footer .btn {
+  height: 35px;
+  font-weight: 560;
+  padding-inline: 15px;
+  border-radius: 8px;
+}
+.folio-transfer .modal footer .btn:not(.primary) {
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.folio-transfer .modal .modal-body {
+  padding: 0;
+  overscroll-behavior: contain;
+}
+.folio-transfer .folio-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.03fr);
+  min-height: 413px;
+}
+.folio-transfer .folio-columns.folio-import {
+  min-height: 320px;
+}
+.folio-transfer .folio-columns > * {
+  min-width: 0;
+  padding: 23px 25px 25px;
+}
+.folio-transfer .folio-review {
+  background: color-mix(in srgb, var(--accent) 3.5%, var(--paper));
+  border-inline-start: 1px solid var(--line);
+}
+.folio-transfer .folio-import .folio-review {
+  border-inline-start: 0;
+  border-inline-end: 1px solid var(--line);
+}
+.folio-transfer .folio-settings {
+  border: 0;
+  margin: 0;
+  color: var(--ink);
+}
+.folio-transfer .folio-settings h3,
+.folio-transfer .form-field > span {
+  font-size: 13px;
+  font-weight: 590;
+  color: var(--ink);
+  margin: 0;
+  letter-spacing: -0.075px;
+}
+.folio-transfer .form-field {
+  gap: 8px;
+  margin: 0 0 21px;
+}
+.folio-transfer .folio-options {
+  font-size: 13.5px;
+}
+.folio-transfer .folio-options label {
+  min-height: 44px;
+}
+.folio-transfer input[type='search'],
+.folio-transfer select {
+  height: 37px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.folio-selection {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 13px;
+}
+.folio-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-height: 110px;
+  padding: 2px;
+  margin: -2px;
+  overflow: auto;
+}
+.folio-choices button,
+.folio-pick section button {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: var(--ink);
+  gap: 7px;
+  min-width: 0;
+}
+.folio-choices button {
+  max-width: 100%;
+  padding: 5px 7px;
+  border-radius: 7px;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  font-weight: 500;
+}
+.folio-choices button:hover,
+.folio-pick section button:hover {
+  background: var(--active);
+}
+.folio-pick section button[aria-selected='true'] {
+  background: var(--tint);
+}
+.folio-choices button:focus-visible,
+.folio-pick section button:focus-visible {
+  outline-offset: -2px;
+}
+.folio-choices button svg {
+  flex: none;
+  color: var(--secondary);
+}
+.folio-choices button span,
+.folio-pick button > span,
+.folio-pick small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.folio-query {
+  position: relative;
+}
+.folio-query input[type='search']::placeholder {
+  color: var(--secondary);
+  opacity: 1;
+}
+.folio-query > svg {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--secondary);
+}
+.folio-query input[type='search'] {
+  width: 100%;
+  padding-left: 33px;
+}
+.folio-selection,
+.folio-pick {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.folio-pick {
+  position: relative;
+}
+.folio-pick section {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  z-index: 2;
+  background: var(--paper);
+  max-height: 154px;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  margin-top: 5px;
+  box-shadow:
+    0 7px 21px #172c311a,
+    0 1px 4px #172c310d;
+}
+.folio-pick section button {
+  text-align: left;
+  padding: 6px 9px;
+  gap: 9px;
+  border-radius: 6px;
+}
+.folio-pick section small {
+  display: block;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.folio-pick section > small {
+  padding: 7px;
+}
+.folio-transfer .folio-hint {
+  font-size: 12.5px;
+  color: var(--secondary);
+  margin: 6px 0 0;
+  line-height: 1.45;
+}
+.folio-file-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0 0 19px;
+}
+.folio-file-heading > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  min-width: 0;
+}
+.folio-file-heading strong {
+  color: var(--ink);
+  font-size: 16px;
+  letter-spacing: -0.24px;
+  font-weight: 630;
+  overflow-wrap: anywhere;
+  text-align: left;
+  line-height: 1.36;
+}
+.folio-file-heading span {
+  color: var(--secondary);
+  font-size: 13px;
+}
+.folio-transfer .folio-contents {
+  box-shadow: 0 2px 3px #0e342005;
+}
+.folio-transfer .folio-notes {
+  margin-top: 16px;
+}
+.folio-transfer .folio-totals:focus-visible,
+.folio-transfer .folio-totals:hover {
+  background: color-mix(in srgb, var(--accent) 11%, var(--paper));
+}
+.folio-transfer .folio-totals {
+  min-height: 42px;
+}
+.folio-transfer .folio-contents-list {
+  max-height: min(30vh, 265px);
+}
+.folio-transfer .folio-contents-list > div {
+  padding: 7px 0;
+}
+.folio-guidance {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-top: 23px;
+}
+.folio-guidance svg {
+  color: var(--accent);
+  flex: none;
+  margin-top: 1px;
+}
+.folio-guidance p {
+  margin-top: 4px;
+  color: var(--secondary);
+}
+.folio-transfer .folio-error {
+  padding: 13px 14px;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 7%, var(--paper));
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+  margin-top: 14px;
+}
+.folio-transfer .folio-error .btn {
+  margin-top: 6px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.folio-empty {
+  padding: 25px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 11px;
+  text-align: center;
+}
+@media (min-width: 751px) {
+  /* Keep both the close button and the next action still as the preview changes. */
+  .folio-transfer .folio-columns {
+    height: min(432px, calc(100dvh - 177px));
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .folio-transfer .folio-columns.folio-import {
+    height: min(363px, calc(100dvh - 177px));
+    min-height: 0;
+  }
+  .folio-transfer .folio-columns > * {
+    min-height: 0;
+    overflow: auto;
+    scrollbar-width: thin;
+    scroll-padding-block: 10px;
+  }
+}
+@media (max-width: 750px) {
+  .folio-transfer .folio-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .folio-transfer .folio-columns > * {
+    padding: 18px 21px;
+  }
+  .folio-transfer .folio-columns .folio-review {
+    border-inline: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-height: 640px) {
+  .folio-transfer .modal {
+    max-height: calc(100dvh - 26px);
+  }
+  .folio-transfer .modal > header,
+  .folio-transfer .modal > footer {
+    padding-block: 9px;
+  }
+  .folio-transfer .folio-columns > * {
+    padding: 16px 21px;
+  }
+  .folio-transfer .folio-columns {
+    min-height: 0;
+  }
+}

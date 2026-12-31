@@ -1,165 +1,266 @@
-.folio-contents {
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  overflow: hidden;
-  margin-block: 12px;
+/* Shared between the Mac window and the phone sheet. */
+.folio-options,
+.folio-contents,
+.folio-notes {
+  --subtext: color-mix(in srgb, var(--ink) 28%, var(--muted));
+  --pale: color-mix(in srgb, var(--accent) 7%, var(--paper));
+  min-width: 0;
   color: var(--ink);
-  font-size: 14px;
+  line-height: 1.4;
 }
-.folio-contents .folio-totals {
-  display: flex;
-  justify-content: start;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 11px 12px;
-  color: var(--accent);
-  font-weight: 500;
-  background: color-mix(in srgb, var(--accent) 8%, var(--paper));
-  border-radius: 0;
+svg.folio-file-art {
+  flex: none;
+  display: block;
+  width: 44px;
+  height: auto;
+  stroke-width: 0;
+  filter: drop-shadow(0 2px 3px #142e2a12);
 }
-.folio-totals span {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-}
-.folio-totals[aria-expanded='true'] svg {
-  transform: rotate(90deg);
-}
-.folio-contents input[type='search'] {
-  margin: 8px;
-  width: calc(100% - 16px);
-}
-.folio-contents-list {
-  max-height: min(27vh, 220px);
-  overflow-y: auto;
-  padding: 5px 12px;
-}
+.folio-options label,
+.folio-contents .folio-totals,
 .folio-contents-list > div {
   display: flex;
+  gap: 9px;
   align-items: center;
-  gap: 7px;
-  padding-block: 5px;
-}
-.folio-contents-list > div > span {
-  overflow-wrap: anywhere;
+  font-size: inherit;
   min-width: 0;
-}
-.folio-contents-list small,
-.folio-contents-list svg {
-  flex: none;
-  color: var(--muted);
-}
-.folio-contents-list small {
-  margin-left: auto;
-  font-size: 12px;
-}
-.folio-contents-list .indent-0 {
-  display: none;
-}
-.folio-contents-list .indent-1 {
-  width: 6px;
-}
-.folio-contents-list .indent-2 {
-  width: 19px;
-}
-.folio-contents-list .indent-3 {
-  width: 32px;
-}
-.folio-contents-list .indent-4 {
-  width: 45px;
-}
-.folio-notes p {
-  margin: 8px 0 0;
-}
-.folio-options {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 20px;
-  row-gap: 6px;
-  margin-top: 12px;
 }
 .folio-options label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  cursor: pointer;
+  gap: 10px;
+  min-height: 43px;
+  padding: 7px 0;
 }
-.folio-options input {
-  flex: none;
+.folio-options label + label {
+  border-top: 1px solid var(--line);
 }
-.folio-choices {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-bottom: 8px;
-}
-.folio-choices button {
-  max-width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 8px;
-  border-radius: 6px;
-  color: var(--ink);
-  background: var(--subtle);
-}
-.folio-choices button span,
-.folio-pick span {
+.folio-options label > span {
+  flex: 1;
   min-width: 0;
+}
+.folio-options label > svg {
+  color: var(--subtext);
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+}
+.folio-options input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  width: 34px;
+  height: 21px;
+  border-radius: 15px;
+  padding: 3px;
+  flex: none;
+  cursor: pointer;
+  display: grid;
+  place-content: stretch;
+  align-items: center;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #13251e0a;
+  background: color-mix(in srgb, var(--muted) 42%, var(--paper));
+}
+.folio-options label input[type='checkbox']::before,
+.folio-options label input[type='checkbox']:checked::before {
+  content: none;
+  display: none;
+}
+.folio-options input[type='checkbox']::after {
+  content: '';
+  height: var(--thumb, 15px);
+  width: var(--thumb, 15px);
+  border-radius: 50%;
+  justify-self: start;
+  background: white;
+  box-shadow: 0 1px 3px #182e2b40;
+}
+.folio-options input[type='checkbox']:checked {
+  background: var(--accent);
+}
+.folio-options input[type='checkbox']:checked::after {
+  transform: translateX(var(--slide, 13px));
+}
+.folio-options label:has(:disabled) {
+  cursor: default;
+}
+.folio-contents {
+  border-radius: 12px;
+  border: 1px solid var(--line);
   overflow: hidden;
-  text-overflow: ellipsis;
+  background: var(--paper);
+  font-size: 13px;
+}
+.folio-contents .folio-totals {
+  width: 100%;
+  padding: 11px 13px;
+  background: var(--pale);
+  color: var(--accent);
+  text-align: left;
+  border-radius: 0;
+  justify-content: flex-start;
+}
+.folio-totals strong {
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+.folio-totals span,
+.folio-contents-list small {
+  color: var(--subtext);
+  margin-left: auto;
+  font-weight: 450;
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.folio-choices button svg {
+.folio-contents svg {
+  width: 16px;
+  height: 16px;
   flex: none;
 }
-.folio-choices button:hover,
-.folio-pick button:hover {
-  background: var(--active);
+.folio-totals[aria-expanded='true'] .folio-disclosure {
+  transform: rotate(90deg);
 }
-.folio-pick input {
+.folio-filter {
+  position: relative;
+  margin: 9px 10px 3px;
+}
+.folio-filter > svg {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 10px;
+  color: var(--subtext);
+}
+.folio-filter input[type='search']::placeholder {
+  color: var(--subtext);
+  opacity: 1;
+}
+.folio-filter input[type='search'] {
   width: 100%;
+  padding-left: 32px;
 }
-.folio-pick section {
-  max-height: 148px;
+.folio-contents-list {
+  padding: 5px 13px;
+  max-height: min(29vh, 270px);
   overflow-y: auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 4px;
-  margin-top: 5px;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
 }
-.folio-pick section button {
+.folio-contents-list > div {
+  padding: 6px 0;
+  min-height: 31px;
+  gap: 8px;
+}
+.folio-contents-list > div > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
   text-align: left;
-  padding: 6px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  border-radius: 5px;
-  color: var(--ink);
 }
-.folio-pick section small {
+.folio-contents-list > small {
   display: block;
-  color: var(--muted);
-  font-size: 12px;
-  text-overflow: ellipsis;
-  overflow: hidden;
+  padding: 0.7em 0;
+  text-align: center;
 }
-.folio-pick section > small {
-  padding: 6px;
+.folio-contents-list svg {
+  color: var(--subtext);
 }
-.folio-hint {
-  color: var(--muted);
-  margin: 5px 0 8px;
+.folio-contents-list .folio-asset-line svg {
+  color: var(--accent);
 }
-.folio-error {
-  color: var(--danger);
-  overflow-wrap: anywhere;
+.folio-contents-list .folio-asset-line.first {
+  margin-top: 5px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
 }
-.folio-filename {
+.folio-contents-list .folio-branch {
+  color: color-mix(in srgb, var(--subtext) 55%, transparent);
+  width: 13px;
+  height: 13px;
+  margin-right: -4px;
+}
+.folio-contents-list .indent-1 {
+  padding-left: 2px;
+}
+.folio-contents-list .indent-2 {
+  padding-left: 18px;
+}
+.folio-contents-list .indent-3 {
+  padding-left: 34px;
+}
+.folio-contents-list .indent-4 {
+  padding-left: 50px;
+}
+.folio-contents-list button {
+  font-size: inherit;
+  padding: 8px 0;
+  color: var(--accent);
+  width: 100%;
   font-weight: 550;
+}
+.folio-notes {
+  display: grid;
+  gap: 10px;
+}
+.folio-notes > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--subtext);
+}
+.folio-notes .folio-caution {
   color: var(--ink);
-  overflow-wrap: anywhere;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, #dd9e3f 13%, var(--paper));
+}
+.folio-notes svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+}
+.folio-notes .folio-caution svg {
+  color: #b07920;
+}
+.folio-notes p {
   margin: 0;
+  font-size: 13px;
+  line-height: 1.46;
+}
+.folio-notes p + p {
+  margin-top: 4px;
+}
+.folio-notes strong {
+  color: var(--ink);
+  font-weight: 550;
+}
+.folio-contents-list:focus-visible,
+.folio-contents .folio-totals:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.folio-options input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .folio-options input[type='checkbox']::after {
+    transition: transform 145ms cubic-bezier(0.25, 0.85, 0.35, 1);
+  }
+  .folio-options input[type='checkbox'] {
+    transition: background-color 140ms ease;
+  }
+  .folio-disclosure {
+    transition: transform 145ms ease-out;
+  }
+}
+@media (forced-colors: active) {
+  .folio-options input[type='checkbox'] {
+    appearance: auto;
+  }
+  .folio-options input[type='checkbox']::after {
+    display: none;
+  }
 }

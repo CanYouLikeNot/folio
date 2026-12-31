@@ -30,16 +30,42 @@ export function Glyph({ item }: { item: { kind: string; icon: string } }) {
     </span>
   )
 }
-export function Rows({ items, empty = 'No pages yet.' }: { items: PhoneItem[]; empty?: string }) {
+// Only literal word tokens enter the expression. Titles and snippets remain plain React text.
+function excerpt(text: string, words: RegExp | undefined, compact = false) {
+  if (compact) text = text.replace(/\s+/g, ' ').trim()
+  if (!words) return text
+  const at = text.search(words)
+  if (at < 0) return text
+  if (compact && at > 24) {
+    const space = text.indexOf(' ', at - 24)
+    text = '…' + text.slice(space < 0 || space >= at ? at : space + 1)
+  }
+  return text.split(words).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part))
+}
+
+export function Rows({
+  items,
+  empty = 'No pages yet.',
+  query = '',
+}: {
+  items: PhoneItem[]
+  empty?: string
+  query?: string
+}) {
+  const tokens = query
+    .match(/[\p{L}\p{N}]+/gu)
+    ?.slice(0, 12)
+    .sort((a, b) => b.length - a.length)
+  const words = tokens?.length ? new RegExp('(' + tokens.join('|') + ')', 'iu') : undefined
   const [limit, more] = useState(50)
   return items.length ? (
-    <div className="list">
+    <div className={query ? 'list search-list' : 'list'}>
       {items.slice(0, limit).map((p) => (
         <a key={p.id} className="row" href={'#page/' + p.id}>
           <Glyph item={p} />
           <span>
-            <span className="item-title">{p.title}</span>
-            {p.detail && <small>{p.detail}</small>}
+            <span className="item-title">{excerpt(p.title, words)}</span>
+            {p.detail && <small>{excerpt(p.detail, words, !!query)}</small>}
           </span>
           <ChevronRight />
         </a>
@@ -195,131 +221,140 @@ export function Page({ page: p, busy, save, edit }: PageProps) {
   }
   return (
     <article>
-      {(p.cover || p.coverFile) && (
-        <img
-          className="cover"
-          src={p.cover ? '/' + p.cover + '.svg' : '/image/' + p.id + '/' + p.coverFile}
-          alt=""
-        />
-      )}
-      <div className="page-top">
-        <a className="crumb" href={p.parent ? '#page/' + p.parent.id : '#pages'}>
-          {p.parent?.title || 'Workspace'}
-        </a>
-        <PageFiles page={p} disabled={busy} />
-        {p.locked ? (
-          <small>
-            <Lock /> Locked
-          </small>
-        ) : (
+      <div className="page-scroll">
+        {(p.cover || p.coverFile) && (
+          <img
+            className="cover"
+            src={p.cover ? '/' + p.cover + '.svg' : '/image/' + p.id + '/' + p.coverFile}
+            alt=""
+          />
+        )}
+        <div className="page-top">
+          <a className="crumb" href={p.parent ? '#page/' + p.parent.id : '#pages'}>
+            {p.parent?.title || 'Workspace'}
+          </a>
+          <PageFiles page={p} disabled={busy} />
+          {p.locked ? (
+            <small>
+              <Lock /> Locked
+            </small>
+          ) : (
+            <>
+              <button
+                disabled={busy}
+                aria-pressed={p.favourite}
+                aria-label="Favourite"
+                onClick={() => save({ op: 'favourite', id, rev, value: !p.favourite })}
+              >
+                <Star className={p.favourite ? 'gold' : ''} />
+              </button>
+              <button
+                className={editing ? 'primary' : ''}
+                aria-pressed={editing}
+                disabled={busy}
+                onClick={() => set(!editing)}
+              >
+                {editing ? <CheckCheck /> : <Pencil />}
+                {editing ? 'Done' : 'Edit'}
+              </button>
+            </>
+          )}
+        </div>
+        <h1>
+          <Glyph item={p} />
+          <span dir="auto">{p.title || 'Untitled'}</span>
+        </h1>
+        {editing && !p.locked && (
+          <button className="secondary" disabled={busy} onClick={() => edit({ mode: 'title', page: p })}>
+            Rename page
+          </button>
+        )}
+        {p.props.length > 0 && (
+          <div className="properties">
+            {p.props.map((f) => {
+              const value = f.links.length
+                ? f.links.map((l) => (
+                    <a key={l.id} href={'#page/' + l.id}>
+                      {l.title} ↗{' '}
+                    </a>
+                  ))
+                : f.value || 'Empty'
+              return (
+                <div key={f.name}>
+                  <small>{f.name}</small>
+                  {f.editable ? (
+                    f.type === 'checkbox' ? (
+                      <input
+                        type="checkbox"
+                        aria-label={f.name}
+                        checked={f.value === 'true'}
+                        disabled={busy}
+                        onChange={(e) =>
+                          save({
+                            op: 'field',
+                            id,
+                            rev,
+                            dbRev: p.dbRev!,
+                            name: f.name,
+                            value: e.target.checked,
+                          })
+                        }
+                      />
+                    ) : (
+                      <button
+                        aria-label={'Edit ' + f.name}
+                        disabled={busy}
+                        onClick={() => edit({ mode: 'property', page: p, field: f })}
+                      >
+                        {value}
+                        <Pencil />
+                      </button>
+                    )
+                  ) : (
+                    <span>{value}</span>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+        <div className="body">{renderBlocks(p.blocks)}</div>
+        {p.files.length > 0 && (
+          <details className="files">
+            <summary>Attachments · {p.files.length}</summary>
+            {p.files.map((f) => (
+              <a className="row" key={f.id} href={'/download/' + p.id + '/' + f.id} download>
+                <Download />
+                <span>
+                  {f.name}
+                  <small>{(f.size / 1024 / 1024).toFixed(2)} MB</small>
+                </span>
+              </a>
+            ))}
+          </details>
+        )}
+        {(p.children.length > 0 || p.kind === 'database') && (
           <>
-            <button
-              disabled={busy}
-              aria-pressed={p.favourite}
-              aria-label="Favourite"
-              onClick={() => save({ op: 'favourite', id, rev, value: !p.favourite })}
-            >
-              <Star className={p.favourite ? 'gold' : ''} />
-            </button>
-            <button
-              className={editing ? 'primary' : ''}
-              aria-pressed={editing}
-              disabled={busy}
-              onClick={() => set(!editing)}
-            >
-              {editing ? <CheckCheck /> : <Pencil />}
-              {editing ? 'Done' : 'Edit'}
-            </button>
+            <h2>
+              {p.kind === 'database' ? 'Rows' : 'Inside this page'} <small>{p.children.length}</small>
+            </h2>
+            {p.children.length > 8 && (
+              <input
+                type="search"
+                placeholder="Filter by title…"
+                value={filter}
+                onChange={(e) => query(e.target.value)}
+              />
+            )}
+            <Rows
+              items={p.children.filter((c) => c.title.toLowerCase().includes(filter.toLowerCase()))}
+              empty={filter ? 'No matches.' : 'No rows yet.'}
+            />
           </>
         )}
       </div>
-      <h1>
-        <Glyph item={p} />
-        {p.title || 'Untitled'}
-      </h1>
-      {editing && !p.locked && (
-        <button className="secondary" disabled={busy} onClick={() => edit({ mode: 'title', page: p })}>
-          Rename page
-        </button>
-      )}
-      {p.props.length > 0 && (
-        <div className="properties">
-          {p.props.map((f) => {
-            const value = f.links.length
-              ? f.links.map((l) => (
-                  <a key={l.id} href={'#page/' + l.id}>
-                    {l.title} ↗{' '}
-                  </a>
-                ))
-              : f.value || 'Empty'
-            return (
-              <div key={f.name}>
-                <small>{f.name}</small>
-                {f.editable ? (
-                  f.type === 'checkbox' ? (
-                    <input
-                      type="checkbox"
-                      aria-label={f.name}
-                      checked={f.value === 'true'}
-                      disabled={busy}
-                      onChange={(e) =>
-                        save({ op: 'field', id, rev, dbRev: p.dbRev!, name: f.name, value: e.target.checked })
-                      }
-                    />
-                  ) : (
-                    <button
-                      aria-label={'Edit ' + f.name}
-                      disabled={busy}
-                      onClick={() => edit({ mode: 'property', page: p, field: f })}
-                    >
-                      {value}
-                      <Pencil />
-                    </button>
-                  )
-                ) : (
-                  <span>{value}</span>
-                )}
-              </div>
-            )
-          })}
-        </div>
-      )}
-      <div className="body">{renderBlocks(p.blocks)}</div>
-      {p.files.length > 0 && (
-        <details className="files">
-          <summary>Attachments · {p.files.length}</summary>
-          {p.files.map((f) => (
-            <a className="row" key={f.id} href={'/download/' + p.id + '/' + f.id} download>
-              <Download />
-              <span>
-                {f.name}
-                <small>{(f.size / 1024 / 1024).toFixed(2)} MB</small>
-              </span>
-            </a>
-          ))}
-        </details>
-      )}
-      {(p.children.length > 0 || p.kind === 'database') && (
-        <>
-          <h2>
-            {p.kind === 'database' ? 'Rows' : 'Inside this page'} <small>{p.children.length}</small>
-          </h2>
-          {p.children.length > 8 && (
-            <input
-              type="search"
-              placeholder="Filter by title…"
-              value={filter}
-              onChange={(e) => query(e.target.value)}
-            />
-          )}
-          <Rows
-            items={p.children.filter((c) => c.title.toLowerCase().includes(filter.toLowerCase()))}
-            empty={filter ? 'No matches.' : 'No rows yet.'}
-          />
-        </>
-      )}
       {!p.locked && (
-        <div className="actions">
+        <div className="actions" role="group" aria-label="Add to page">
           {write && (
             <>
               <button disabled={busy} onClick={() => edit({ mode: 'append', page: p, kind: 'paragraph' })}>

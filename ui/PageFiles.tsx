@@ -1,9 +1,11 @@
-import { useState, useEffect, type ReactNode } from 'react'
-import { Download, PackageOpen, X, Layers, RefreshCw } from 'lucide-react'
+import { useState, useEffect, useRef, useId, type ReactNode } from 'react'
+import { Download, PackageOpen, X, Layers, RefreshCw, Search, Plus, Copy, ShieldCheck } from 'lucide-react'
+import { pageFilename } from '../core/pageFilename'
 import type { PackagePreview, PackageOptions } from '../core/pagePackage'
 import type { Summary } from '../core/types'
 import { useApp, Btn, Modal, IconOf, pathFor, run, type Overlay } from './common'
-import { PackageSummary, PackageNote, countLabel } from './PackageSummary'
+import { FolioFile, PackageSummary, PackageNote, PackageOptionsList, countLabel } from './PackageSummary'
+import './pageFiles.css'
 
 function Choices({
   ids,
@@ -16,6 +18,9 @@ function Choices({
 }) {
   const { pages, byId } = useApp()
   const [query, search] = useState('')
+  const [position, highlight] = useState(-1)
+  const listId = useId()
+  const entry = useRef<HTMLInputElement>(null)
   const path = (p: Summary) =>
     pathFor(p, byId)
       .map((x) => x.title || 'Untitled')
@@ -27,7 +32,7 @@ function Choices({
             !ids.includes(p.id) &&
             !p.trashed &&
             (!destination || (!p.db && !p.locked && !p.template && !p.folder)) &&
-            (p.title || 'Untitled').toLowerCase().includes(query.trim().toLowerCase()),
+            (p.title || 'Untitled').toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
         )
         .slice(0, 40)
     : []
@@ -36,59 +41,113 @@ function Choices({
     : ids.length
       ? 'Add another page or database'
       : 'Find a page or database'
+  function filter(value: string) {
+    search(value)
+    highlight(-1)
+  }
+  function move(direction: number) {
+    const at =
+      position < 0
+        ? direction > 0
+          ? 0
+          : matches.length - 1
+        : (position + direction + matches.length) % matches.length
+    highlight(at)
+    document.getElementById(listId + '-' + at)?.scrollIntoView({ block: 'nearest' })
+  }
+  function select(id: string) {
+    change(destination ? [id] : [...ids, id])
+    filter('')
+    entry.current?.focus()
+  }
   return (
-    <>
-      <div className="folio-choices">
-        {destination && !ids.length && (
-          <button
-            type="button"
-            onClick={(e) =>
-              e.currentTarget.parentElement?.nextElementSibling?.querySelector('input')?.focus()
-            }
-          >
-            <Layers size={16} />
-            Workspace · top level
-          </button>
-        )}
-        {ids.map((id) => {
-          const item = byId.get(id),
-            title = item?.title || 'Untitled'
-          return (
-            <button
-              key={id}
-              title={item ? [path(item), title].filter(Boolean).join(' / ') : title}
-              aria-label={'Remove ' + title}
-              type="button"
-              onClick={() => change(ids.filter((x) => x !== id))}
-            >
-              <IconOf p={item} size={15} />
-              <span>{title}</span>
-              <X size={13} />
+    <div className="folio-selection">
+      <h3>{destination ? 'Import into' : 'Selected pages'}</h3>
+      {(destination || ids.length > 0) && (
+        <div className="folio-choices">
+          {destination && !ids.length && (
+            <button type="button" onClick={() => entry.current?.focus()}>
+              <Layers size={16} />
+              Workspace · top level
             </button>
-          )
-        })}
-      </div>
+          )}
+          {ids.map((id) => {
+            const item = byId.get(id),
+              title = item?.title || 'Untitled'
+            return (
+              <button
+                key={id}
+                title={item ? [path(item), title].filter(Boolean).join(' / ') : title}
+                aria-label={'Remove ' + title}
+                type="button"
+                onClick={() => {
+                  change(ids.filter((x) => x !== id))
+                  entry.current?.focus()
+                }}
+              >
+                <IconOf p={item} size={15} />
+                <span dir="auto">{title}</span>
+                <X size={13} aria-hidden />
+              </button>
+            )
+          })}
+        </div>
+      )}
       <div className="folio-pick">
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => search(e.target.value)}
-          placeholder={hint + '…'}
-          aria-label={hint}
-        />
+        <div className="folio-query">
+          {ids.length && !destination ? <Plus size={16} aria-hidden /> : <Search size={15} aria-hidden />}
+          <input
+            ref={entry}
+            type="search"
+            value={query}
+            onChange={(e) => filter(e.target.value)}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={!!query.trim()}
+            aria-controls={query.trim() ? listId : undefined}
+            aria-activedescendant={matches[position] ? listId + '-' + position : undefined}
+            onBlur={() => filter('')}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return
+              if (e.key === 'Escape' && query) {
+                e.preventDefault()
+                e.stopPropagation()
+                filter('')
+                return
+              }
+              if (!matches.length) return
+              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault()
+                move(e.key === 'ArrowDown' ? 1 : -1)
+              }
+              if (e.key === 'Enter' && (matches.length === 1 || matches[position])) {
+                e.preventDefault()
+                select(matches[Math.max(position, 0)].id)
+              }
+            }}
+            placeholder={hint + '…'}
+            aria-label={hint}
+          />
+        </div>
         {query.trim() && (
-          <section aria-label="Matching pages">
-            {matches.map((p) => (
+          <section
+            id={listId}
+            role="listbox"
+            aria-label="Matching pages"
+            onMouseDown={(e) => e.preventDefault()}
+          >
+            {matches.map((p, i) => (
               <button
                 key={p.id}
                 type="button"
-                onClick={() => {
-                  change(destination ? [p.id] : [...ids, p.id])
-                  search('')
-                }}
+                role="option"
+                aria-selected={position === i}
+                tabIndex={-1}
+                id={listId + '-' + i}
+                onClick={() => select(p.id)}
               >
                 <IconOf p={p} />
-                <span>
+                <span dir="auto">
                   {p.title || 'Untitled'}
                   <small>
                     {path(p) || 'Workspace'} · {p.kind}
@@ -96,15 +155,34 @@ function Choices({
                 </span>
               </button>
             ))}
-            {!matches.length && <small>No matching pages</small>}
+            {!matches.length && (
+              <small role="option" aria-disabled>
+                No matching pages
+              </small>
+            )}
           </section>
         )}
       </div>
-    </>
+    </div>
   )
 }
+
+function FileHeading({ name, zip }: { name: string; zip: boolean }) {
+  return (
+    <div className="folio-file-heading">
+      <FolioFile zip={zip} />
+      <div>
+        <strong dir="auto" title={name}>
+          {name}
+        </strong>
+        <span>{zip ? 'Compatibility ZIP' : 'Editable Folio file'}</span>
+      </div>
+    </div>
+  )
+}
+
 export function ExportPages({ page, selector }: { page?: Summary; selector: ReactNode }) {
-  const { overlay, toast, flush } = useApp()
+  const { overlay, toast, flush, byId } = useApp()
   const [selection, choose] = useState<PackageOptions>({
     ids: page ? [page.id] : [],
     children: !!page?.db,
@@ -113,28 +191,34 @@ export function ExportPages({ page, selector }: { page?: Summary; selector: Reac
   const [legacy, compat] = useState(false),
     [busy, work] = useState(false),
     [error, fail] = useState('')
-  const [preview, show] = useState<PackagePreview>()
+  const [checked, show] = useState<{ preview: PackagePreview; options: PackageOptions }>()
+  const preview = selection === checked?.options ? checked.preview : undefined
   const update = (patch: Partial<PackageOptions>) => {
-    show(undefined)
     fail('')
-    choose({ ...selection, ...patch })
+    choose((current) => ({ ...current, ...patch }))
   }
   useEffect(() => {
-    if (!selection.ids.length) return
+    if (!selection.ids.length) {
+      show(undefined)
+      return
+    }
     let cancelled = false
     run<PackagePreview>('previewExport', selection)
       .then((result) => {
-        if (!cancelled) show(result)
+        if (!cancelled) show({ preview: result, options: selection })
       })
       .catch((e) => {
-        if (!cancelled) fail(e.message)
+        if (!cancelled) {
+          show(undefined)
+          fail(e.message)
+        }
       })
     return () => {
       cancelled = true
     }
   }, [selection])
   const save = async () => {
-    if (!preview || busy) return
+    if (!preview || busy || error) return
     work(true)
     try {
       await flush()
@@ -149,73 +233,70 @@ export function ExportPages({ page, selector }: { page?: Summary; selector: Reac
       work(false)
     }
   }
+  const name = pageFilename(
+    selection.ids.length === 1 ? byId.get(selection.ids[0])?.title || '' : 'Folio pages',
+    legacy,
+  )
   return (
     <Modal
       title="Export"
-      width={555}
+      className="folio-transfer"
+      width={820}
+      busy={busy}
       close={() => overlay(null)}
       footer={
         <>
-          <Btn onClick={() => overlay(null)}>Cancel</Btn>
-          <Btn className="primary" disabled={!preview || busy} icon={Download} onClick={save}>
+          <Btn disabled={busy} onClick={() => overlay(null)}>
+            Cancel
+          </Btn>
+          <Btn className="primary" disabled={!preview || busy || !!error} icon={Download} onClick={save}>
             {busy ? 'Saving…' : 'Export'}
           </Btn>
         </>
       }
     >
-      {selector}
-      <Choices ids={selection.ids} change={(ids) => update({ ids })} />
-      <div className="folio-options">
-        <label>
-          <input
-            type="checkbox"
-            checked={selection.children}
-            onChange={(e) => update({ children: e.target.checked })}
+      <div className="folio-columns">
+        <fieldset disabled={busy} className="folio-settings">
+          {selector}
+          <Choices ids={selection.ids} change={(ids) => update({ ids })} />
+          <PackageOptionsList
+            {...selection}
+            legacy={legacy}
+            update={update}
+            compatibility={compat}
+            disabled={busy}
           />
-          Include subpages and rows
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={selection.files}
-            onChange={(e) => update({ files: e.target.checked })}
-          />
-          Include files
-        </label>
+          <p className="folio-hint">
+            {legacy
+              ? 'Send the ZIP intact. Choose Import on the older Mac.'
+              : 'In Folio, choose Import to review the .folio file and bring in a copy.'}
+          </p>
+        </fieldset>
+        <div className="folio-review" aria-busy={!preview && !!selection.ids.length && !error}>
+          <FileHeading name={name} zip={legacy} />
+          {error ? (
+            <div role="alert" className="folio-error">
+              <p>{error}</p>
+              <Btn icon={RefreshCw} onClick={() => update({})}>
+                Refresh preview
+              </Btn>
+            </div>
+          ) : checked && selection.ids.length ? (
+            <div className="folio-manifest" inert={!preview}>
+              <PackageSummary preview={checked.preview} open />
+              <PackageNote preview={checked.preview} />
+            </div>
+          ) : (
+            <p role="status" className="folio-empty">
+              {selection.ids.length ? 'Checking contents…' : 'Choose a page to see what will be included.'}
+            </p>
+          )}
+        </div>
       </div>
-      {preview && (
-        <>
-          <PackageSummary preview={preview} open={preview.items.length + preview.files.length <= 6} />
-          <PackageNote preview={preview} />
-        </>
-      )}
-      {error && (
-        <p role="alert" className="folio-error">
-          {error}{' '}
-          <Btn icon={RefreshCw} onClick={() => update({})}>
-            Refresh preview
-          </Btn>
-        </p>
-      )}
-      {!preview && !error && (
-        <p className="folio-hint">
-          {selection.ids.length ? 'Checking contents…' : 'Choose at least one page.'}
-        </p>
-      )}
-      <div className="folio-options">
-        <label>
-          <input type="checkbox" checked={legacy} onChange={(e) => compat(e.target.checked)} />
-          Save as ZIP for older Folio versions
-        </label>
-      </div>
-      <p className="folio-hint">
-        {legacy
-          ? 'Send the ZIP intact. The recipient chooses Import in Folio.'
-          : 'Send the .folio file. The recipient can double-click it to review and import an editable copy.'}
-      </p>
     </Modal>
   )
 }
+
 export function ImportPages({ m }: { m: Overlay }) {
   const { overlay, flush, refresh, nav, toast } = useApp()
   const [target, change] = useState<string[]>([])
@@ -231,6 +312,7 @@ export function ImportPages({ m }: { m: Overlay }) {
   const accept = async () => {
     if (busy) return
     work(true)
+    fail('')
     try {
       await flush()
       const r = await run('acceptPages', { ticket, parent: target[0] || null })
@@ -247,30 +329,59 @@ export function ImportPages({ m }: { m: Overlay }) {
   return (
     <Modal
       title="Import Folio pages"
-      width={535}
+      className="folio-transfer"
+      width={820}
+      busy={busy}
       close={() => overlay(null)}
       footer={
         <>
-          <Btn onClick={() => overlay(null)}>Cancel</Btn>
+          <Btn disabled={busy} onClick={() => overlay(null)}>
+            Cancel
+          </Btn>
           <Btn icon={PackageOpen} className="primary" disabled={busy} onClick={accept}>
             {busy ? 'Importing…' : 'Import copies'}
           </Btn>
         </>
       }
     >
-      <p className="folio-filename">{name}</p>
-      <PackageSummary preview={preview} open />
-      <h3>Import into</h3>
-      <Choices ids={target} change={change} destination />
-      <p>
-        Each page becomes a new, editable copy. Existing pages, including those with the same name, stay
-        unchanged. Only open attachments you trust.
-      </p>
-      {error && (
-        <p className="folio-error" role="alert">
-          {error}
-        </p>
-      )}
+      <div className="folio-columns folio-import">
+        <div className="folio-review">
+          <FileHeading name={name} zip={/\.zip$/i.test(name)} />
+          <PackageSummary preview={preview} open />
+        </div>
+        <fieldset disabled={busy} className="folio-settings">
+          <Choices
+            ids={target}
+            change={(ids) => {
+              fail('')
+              change(ids)
+            }}
+            destination
+          />
+          <div className="folio-guidance">
+            <Copy size={17} aria-hidden />
+            <div>
+              <h3>New, editable copies</h3>
+              <p>
+                Existing pages stay unchanged, even if they have the same name. Importing again creates
+                duplicates.
+              </p>
+            </div>
+          </div>
+          <div className="folio-guidance">
+            <ShieldCheck size={17} aria-hidden />
+            <div>
+              <h3>Check the sender</h3>
+              <p>Only open attachments you trust.</p>
+            </div>
+          </div>
+          {error && (
+            <p className="folio-error" role="alert">
+              {error}
+            </p>
+          )}
+        </fieldset>
+      </div>
     </Modal>
   )
 }
